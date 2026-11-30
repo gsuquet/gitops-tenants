@@ -1,0 +1,7 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: test
+data:
+  purpose: Proves that the Application example-demo syncs this folder into the namespace example-demo.
