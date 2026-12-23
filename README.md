@@ -1,149 +1,106 @@
-# README template
+# gitops-tenants
 
-> This template includes writing instructions and boilerplate text that you can customize, use as-is, or completely replace with your own text. This text is indicated in {curly brackets}. Make sure you replace the placeholders with your own text.
-
-## {Project} logo and badges
-
-{This section is optional. Embed an image of the project logo and include links to relevant badges in the README.}
-
-## {Project Name}
-
-{Include the project URL and project owner name underneath the project name if applicable.}
-
-## Table of contents
-
-{This section is optional.}
-
-1. Heading 1
-
-2. Heading 2
-
-3. Heading 3...
+<https://github.com/gsuquet/gitops-tenants>, owned by [Gabriel Suquet](https://github.com/gsuquet).
 
 ## Project description
 
-{The README template guide includes information on how to write a project description and a project description. Here are some examples of effective phrases for describing a project.}
+With gitops-tenants you can deploy the applications of a tenant project to a cluster through pull requests. Each
+folder `clusters/<cluster>/<tenant>/<project>/` holds the manifests of one tenant project, and the cluster's Argo CD
+syncs its `*.yaml` files into the namespace `<tenant>-<project>`, so a merge to `main` is a deployment.
 
-With _{Project Name}_ you can _{verb}_ _{noun}_...
-
-_{Project Name}_ helps you _{verb}_ _{noun}_...
-
-Unlike _{alternative}_, _{Project Name}_ _{verb}_ _{noun}_...
-
-{Include screenshots and/or demo videos if applicable}
+Unlike [`gsuquet/gitops-platform`](https://github.com/gsuquet/gitops-platform), whose manifests are rendered from
+[`gsuquet/infra`](https://github.com/gsuquet/infra), the manifests here are written by hand by each tenant.
 
 ## Who this project is for
 
-This project is intended for {target user} who wants to {user objective}.
+This project is intended for tenants who want to run their applications on a cluster of the platform without
+cluster-wide access.
 
 ## Project dependencies
 
-Before using {Project Name}, ensure you have:
+Before using gitops-tenants, ensure you have:
 
-* Prerequisite 1
-* Prerequisite 2
-* Prerequisite 3...
+* write access to this repository;
+* the [GitHub CLI](https://cli.github.com/);
+* [mise](https://mise.jdx.dev/), to run the checks;
+* a tenant onboarded on the cluster in [`gsuquet/infra`](https://github.com/gsuquet/infra): a file in `tenants/`
+  and its name under `tenants` in the cluster's `cluster.yaml`.
 
-## Instructions for using {Project Name}
+## Instructions for using gitops-tenants
 
-Get started with {Project Name} by {write the first step a user needs to start using the project. Use a verb to start.}.
+Get started with gitops-tenants by listing the tenant projects each cluster syncs:
 
-### Install {Project Name}
+```sh
+find clusters -mindepth 3 -maxdepth 3 -type d
+```
 
-1. {Write the step here.}
+### Install gitops-tenants
 
-    {Explanatory text here}
+1. Clone the repository and install its tools.
 
-    {Optional: Include a code sample or screenshot that helps your users complete this step}
+    ```sh
+    gh repo clone gsuquet/gitops-tenants
+    cd gitops-tenants
+    mise install
+    pre-commit install --install-hooks
+    ```
 
-2. {Write the step here.}
+### Configure gitops-tenants
 
-    a. {Substep 1}
+1. Each project folder holds one YAML file per resource:
 
-    b. {Substep 2}
+    ```text
+    clusters/<cluster>/<tenant>/<project>/
+    └── *.yaml
+    ```
 
-### Configure {Project Name}
+2. infra decides what a project may hold: the AppProject of the tenant allows only workloads, Services,
+   ConfigMaps, Secrets, ServiceAccounts, PersistentVolumeClaims, HorizontalPodAutoscalers, NetworkPolicies and
+   HTTPRoutes, in the tenant's own project namespaces. The namespace enforces Pod Security `restricted`, a
+   ResourceQuota and a LimitRange. [About tenants](https://github.com/gsuquet/infra/blob/main/docs/explanation/about-tenants.md)
+   explains each limit.
 
-1. {Write the step here.}
-2. {Write the step here.}
+### Run gitops-tenants
 
-### Run {Project Name}
+1. Change the files of a project folder on a branch and open a pull request.
+2. Squash merge once the checks pass. Argo CD syncs the folder from `main`, prunes the objects whose files were
+   removed and reverts changes made by hand in the cluster.
 
-1. {Write the step here.}
-2. {Write the step here.}
+### Troubleshoot gitops-tenants
 
-### Troubleshoot {Project Name}
-
-1. {Write the step here.}
-2. {Write the step here.}
-
-<table>
-  <tr>
-   <td>
-    Issue
-   </td>
-   <td>
-    Solution
-   </td>
-  </tr>
-  <tr>
-   <td>
-    {Describe the issue here}
-   </td>
-   <td>
-    {Write solution here}
-   </td>
-  </tr>
-  <tr>
-   <td>
-    {Describe the issue here}
-   </td>
-   <td>
-    {Write solution here}
-   </td>
-  </tr>
-  <tr>
-   <td>
-    {Describe the issue here}
-   </td>
-   <td>
-    {Write solution here}
-   </td>
-  </tr>
-</table>
-
-Other troubleshooting supports:
-
-* {Link to FAQs}
-* {Link to runbooks}
-* {Link to other relevant support information}
+| Issue | Solution |
+|---|---|
+| A file is not synced | Name it `*.yaml`: the Application includes only that pattern. |
+| The sync refuses a resource | Use a kind the AppProject allows, and leave `metadata.namespace` out or set it to the project namespace. |
+| A pod is rejected for its limits | Set explicit limits on a container whose requests exceed the LimitRange defaults (200m CPU, 256Mi memory, 2Gi ephemeral storage). |
+| A failed sync does not retry | Sync it by hand, or push a commit that changes the manifests. |
+| A new folder gets no Application | Onboard the tenant project in infra, then promote `tenants` and `argo-cd-apps` to the cluster through gitops-platform. |
 
 ## Contributing guidelines
 
-{Include a link to your contributing guide here. If you do not have a contributing guide, incorporate the information in the README.}
+[`ci.yml`](.github/workflows/ci.yml) and [`pr-title.yml`](.github/workflows/pr-title.yml) check every pull request:
+title, secrets and typos always, and the workflow, shell, YAML, JSON, TOML, Renovate and mise lockfile checks when
+their files change. Every check is a mise task of [`.mise/tasks/`](.mise/tasks/), with the tools pinned in
+[`.mise/config.toml`](.mise/config.toml) and its lockfile; `mise tasks` lists them. Run the same checks locally:
+
+```sh
+pre-commit run --all-files
+mise run lint:lock
+```
+
+Use conventional commits and squash pull requests. Work is tracked in [infra issues](https://github.com/gsuquet/infra/issues).
 
 ## Additional documentation
 
-{Include links and brief descriptions to additional documentation. Examples provided in README template guide.}
-
-For more information:
-
-* Reference link 1
-* Reference link 2
-* Reference link 3...
+* [`gsuquet/infra`](https://github.com/gsuquet/infra): the tenants, clusters and their Argo CD objects.
+* [About tenants](https://github.com/gsuquet/infra/blob/main/docs/explanation/about-tenants.md): what isolates a
+  tenant project.
+* [Argo CD](https://argo-cd.readthedocs.io/): how each cluster syncs its folders.
 
 ## How to get help
 
-{Include links and brief descriptions for support resources. Examples provided in README template guide.}
-
-* Reference link 1
-* Reference link 2
-* Reference link 3...
+* [infra issues](https://github.com/gsuquet/infra/issues)
 
 ## Terms of use
 
-{Project Name} is licensed under {link to license file}.
-
----
-
-> Explore other templates from [The Good Docs Project](https://thegooddocsproject.dev/). Use our [feedback form](https://thegooddocsproject.dev/feedback/?template=Readme%20template) to give feedback on this template.
+gitops-tenants is licensed under the [LICENSE](LICENSE).
