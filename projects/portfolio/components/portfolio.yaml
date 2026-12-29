@@ -1,0 +1,8 @@
+apiVersion: atrium.gsuquet.com/v1alpha1
+kind: Component
+metadata:
+  name: portfolio
+spec:
+  type: web-app
+  repository: github.com/gsuquet/portfolio
+  runs: cloudflare

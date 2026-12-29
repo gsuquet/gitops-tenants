@@ -1,0 +1,20 @@
+apiVersion: atrium.gsuquet.com/v1alpha1
+kind: Platform
+metadata:
+  name: platform
+spec:
+  domains:
+    - gsuquet.com
+  first: cheapest
+  limits:
+    projects: 5
+    cost: 25
+  retiredDays: 30
+  notRetired:
+    - atrium
+  places:
+    cloudflare:
+      name: Cloudflare
+      previews: true
+      offers:
+        web-app: 0
