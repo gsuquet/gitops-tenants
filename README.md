@@ -9,7 +9,7 @@ folder `clusters/<cluster>/<tenant>/<project>/` holds the manifests of one tenan
 syncs its `*.yaml` files into the namespace `<tenant>-<project>`, so a merge to `main` is a deployment.
 
 `platform.yaml`, `people/` and `projects/` describe the platform and its projects for
-[`gsuquet/atrium`](https://github.com/gsuquet/atrium), which reads them. They say what is wanted, in the words of
+[`gsuquet/atrium`](https://github.com/gsuquet/atrium), which will read them. They say what is wanted, in the words of
 Atrium. No cluster reads these files, and Argo CD only follows `clusters/`.
 
 Unlike [`gsuquet/gitops-platform`](https://github.com/gsuquet/gitops-platform), whose manifests are rendered from
@@ -64,13 +64,16 @@ find clusters -mindepth 3 -maxdepth 3 -type d
    ResourceQuota and a LimitRange. [About tenants](https://github.com/gsuquet/infra/blob/main/docs/explanation/about-tenants.md)
    explains each limit.
 
-3. A project of Atrium is a folder of small files, one for each thing. The name of a file is the name in it:
+3. A project of Atrium is a folder of small files, one for each thing. The name in a file is
+   the one in its path, and for `project.yaml` that of its folder:
 
     ```text
     platform.yaml                                   what the platform offers, its prices and limits
+    groups/<group>.yaml                             limits and rights of a group that owns projects
     people/<person>.yaml                            only for other limits or rights than everyone
     projects/<project>/project.yaml                 owner, members, privacy, where it runs
     projects/<project>/components/<component>.yaml  type, repository, where it runs
+    projects/<project>/resources/<resource>.yaml    type, size, where it runs
     projects/<project>/endpoints/<address>.yaml     where the address leads, and who can reach it
     ```
 

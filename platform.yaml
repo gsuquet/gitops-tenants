@@ -5,6 +5,8 @@ metadata:
 spec:
   domains:
     - gsuquet.com
+  reserved:
+    - atrium.gsuquet.com
   first: cheapest
   limits:
     projects: 5
