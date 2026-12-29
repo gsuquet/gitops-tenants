@@ -101,7 +101,8 @@ find clusters -mindepth 3 -maxdepth 3 -type d
 
 [`ci.yml`](.github/workflows/ci.yml) and [`pr-title.yml`](.github/workflows/pr-title.yml) check every pull request:
 title, secrets and typos always, and the workflow, shell, YAML, JSON, TOML, Renovate and mise lockfile checks when
-their files change. Every check is a mise task of [`.mise/tasks/`](.mise/tasks/), with the tools pinned in
+their files change. [`cloudflare.yml`](.github/workflows/cloudflare.yml) shows what the projects ask for on Cloudflare,
+and changes nothing: it has no key. Every check is a mise task of [`.mise/tasks/`](.mise/tasks/), with the tools pinned in
 [`.mise/config.toml`](.mise/config.toml) and its lockfile; `mise tasks` lists them. Run the same checks locally:
 
 ```sh
