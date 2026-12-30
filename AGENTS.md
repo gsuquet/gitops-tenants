@@ -13,7 +13,7 @@ Read [`README.md`](README.md) before structural changes.
   [`gsuquet/infra`](https://github.com/gsuquet/infra), not here.
 * `platform.yaml`, `people/` and `projects/` are in the format of
   [`gsuquet/atrium`](https://github.com/gsuquet/atrium), one file per thing. They describe only what exists or is
-  wanted, never the settings of a tool.
+  wanted, never the settings of a tool. A project is a domain, named after its purpose and never after a repository.
 * Never commit a Secret with real data: the repository is public.
 * Public repository: never write employer or client names, nor words that label a context as work or
   personal. Before each commit, check `git grep` for them.

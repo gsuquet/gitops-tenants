@@ -64,7 +64,10 @@ find clusters -mindepth 3 -maxdepth 3 -type d
    ResourceQuota and a LimitRange. [About tenants](https://github.com/gsuquet/infra/blob/main/docs/explanation/about-tenants.md)
    explains each limit.
 
-3. A project of Atrium is a folder of small files, one for each thing. The name in a file is
+3. A project of Atrium is a domain: what belongs together because it serves one purpose, such as `developer-platform`.
+   It is not named after a repository or an app, which is a component in it.
+   [A project is a domain](https://github.com/gsuquet/atrium/blob/main/docs/decisions/0013-a-project-is-a-domain.md)
+   says why. Each one is a folder of small files, one for each thing. The name in a file is
    the one in its path, and for `project.yaml` that of its folder:
 
     ```text

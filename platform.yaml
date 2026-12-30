@@ -13,7 +13,7 @@ spec:
     cost: 25
   retiredDays: 30
   notRetired:
-    - atrium
+    - developer-platform
   places:
     cloudflare:
       name: Cloudflare
