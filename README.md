@@ -233,7 +233,8 @@ Worker of the account with the files, and fails with the names of what they do n
 The job looks at the versions that run, those of the last 24 hours, those with an open address of their own, and the latest
 deployment of each preview. It finds and does not prevent: a component had the storage until then. To solve a failure,
 add the storage to `uses`, open an endpoint of the component that is called to `projects`, or deploy without the binding.
-What a version of the last day could reach stays in the report for that day. If you did not expect it, delete the token of
+What a version of the last day could reach stays in the report for that day, and what a version with an open address reaches
+stays until you close the address or delete the version. If you did not expect it, delete the token of
 its repository first, and assume that somebody read what the storage held.
 
 When the job `cloudflare` did not pass, `storage` still runs, maybe with the files of an earlier run, and says so. It cannot see:
@@ -241,6 +242,8 @@ When the job `cloudflare` did not pass, `storage` still runs, maybe with the fil
 * storage that a Worker reaches with a key of its own, kept as a secret;
 * a version or a preview that was deleted before the job ran, or an earlier deployment of a preview;
 * a Durable Object that a Worker took over from another one with the older setting `transferred_classes`.
+
+GitHub stops the hourly runs of a public repository after 60 days without activity in it.
 
 ### Remove a component
 
@@ -265,7 +268,7 @@ Nothing here can delete a Worker, or storage that holds data, so a component goe
 | OpenTofu cannot destroy a Hyperdrive connection, a stream, a sink or a pipeline | Its password is no longer in `DATABASE_PASSWORDS`, or `BASIN_CATALOG_TOKEN` is empty. Put it back. |
 | Somebody deleted a Worker that is still wanted | Start the job `cloudflare`, and deploy the component only once it passes: the new Worker has no sign-in before that. |
 | The job `storage` names a Worker | It reaches storage that the files do not give it. [Who can reach which storage](#who-can-reach-which-storage) says what to do. |
-| The job `storage` says that something may be missing | The job could not read everything. Start it again. If the message stays, look at the rights of `CLOUDFLARE_API_TOKEN`, or at a component with more than 100 versions in one day. |
+| The job `storage` says that something may be missing | The job could not read everything. Start it again. If the message stays, look at the rights of `CLOUDFLARE_API_TOKEN`, or at a component with more than 100 recent or open versions. |
 | The job `storage` says that the output `given` is not found | The job `cloudflare` has not passed yet. Solve that first. |
 | The OpenTofu state is lost | The bucket keeps no older copy. Set `CLOUDFLARE_CHANGES` to `false`, and write an `import` block for everything that exists before the next run. |
 | Cloudflare says that a Worker exists already | It was deployed before its file was merged, or somebody deleted and deployed it again. No sign-in of a Worker changes until this is solved. Add its name to the set in [`cloudflare/imports.tf`](cloudflare/imports.tf), and take it out after the next run that passes. |

@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { setTimeout } from "node:timers/promises";
 
 const hours = 24;
+const inTheLastHours = `in the last ${hours} hours`;
 const most = 100;
 const withoutStorage = new Set([
   "assets",
@@ -24,7 +25,10 @@ const inDispatch = ({ dispatch_namespace }, name) => (dispatch_namespace ? `${na
 const reached = {
   artifacts: (binding) => binding.namespace,
   d1: (binding) => binding.database_id ?? binding.id,
-  durable_object_namespace: (binding, worker) => inDispatch(binding, binding.script_name ?? worker),
+  durable_object_namespace: (binding, worker, owners) => {
+    const { script_name = worker, namespace_id } = binding;
+    return inDispatch(binding, owners && namespace_id ? (owners.get(namespace_id) ?? namespace_id) : script_name);
+  },
   hyperdrive: (binding) => binding.id,
   kv_namespace: (binding) => binding.namespace_id,
   pipelines: (binding) => binding.stream ?? binding.pipeline,
@@ -84,33 +88,41 @@ export function cloudflare({ account, token, fetch, wait = () => setTimeout(5_00
 
 const versionsOf = (deployments) => deployments.flatMap(({ versions }) => versions.map(({ version_id }) => version_id));
 
-const movedHere = (exports = {}) =>
-  Object.values(exports)
+const movedHere = (exports) =>
+  Object.values(exports ?? {})
     .filter(({ transfer_from }) => transfer_from)
     .map(({ transfer_from }) => ({ type: "durable_object_namespace", script_name: transfer_from }));
 
-async function versions({ all, one }, { id, name, deployed_on, subdomain }, since) {
-  const isRecent = ({ created_on }) => Date.parse(created_on) >= since;
-  const made = await all(`workers/workers/${id}/versions`);
-  const deployments = deployed_on ? await all(`workers/scripts/${name}/deployments`, (result) => result?.deployments) : [];
-  if (deployed_on && deployments.length === 0) throw new Error("Cloudflare names no deployment");
+const isAfter = (since) => ({ created_on }) => Date.parse(created_on) >= since;
 
-  const newestFirst = deployments.toSorted((a, b) => Date.parse(b.created_on) - Date.parse(a.created_on));
-  const lastBefore = newestFirst.filter((deployment) => !isRecent(deployment)).slice(0, 1);
-  const whens = new Map();
-  const look = (ids, when) => ids.filter((version) => !whens.has(version)).forEach((version) => whens.set(version, when));
-  look(versionsOf(newestFirst.slice(0, 1)), "now");
-  look(versionsOf([...newestFirst.filter(isRecent), ...lastBefore]), `in the last ${hours} hours`);
-  look(made.filter(isRecent).map(({ id }) => id), `in the last ${hours} hours`);
-  look(made.filter(({ urls }) => subdomain?.previews_enabled && urls?.length > 0).map(({ id }) => id), "at the address of a version");
+const readVersion = ({ one }, worker, version) => async () => {
+  const { bindings, exports } = await one(`workers/workers/${worker}/versions/${version}`);
+  return [...(bindings ?? []), ...movedHere(exports)];
+};
 
-  return [...whens].map(([version, when]) => ({
-    when,
-    read: async () => {
-      const { bindings = [], exports } = await one(`workers/workers/${id}/versions/${version}`);
-      return [...bindings, ...movedHere(exports)];
-    },
-  }));
+async function deployments(api, { id, name, deployed_on }, since) {
+  if (!deployed_on) return [];
+  const listed = await api.all(`workers/scripts/${name}/deployments`, (result) => result?.deployments);
+  if (listed.length === 0) throw new Error("Cloudflare names no deployment");
+
+  const newestFirst = listed.toSorted((a, b) => Date.parse(b.created_on) - Date.parse(a.created_on));
+  const recent = newestFirst.filter(isAfter(since));
+  const now = new Set(versionsOf(newestFirst.slice(0, 1)));
+  const earlier = new Set(versionsOf(newestFirst.slice(0, recent.length + 1))).difference(now);
+  return [
+    ...[...now].map((version) => ({ when: "now", read: readVersion(api, id, version) })),
+    ...[...earlier].map((version) => ({ when: inTheLastHours, read: readVersion(api, id, version) })),
+  ];
+}
+
+async function versions(api, { id, subdomain }, since) {
+  const made = await api.all(`workers/workers/${id}/versions`);
+  const recent = made.filter(isAfter(since));
+  const open = made.filter((version) => subdomain?.previews_enabled && version.urls?.length > 0 && !recent.includes(version));
+  return [
+    ...recent.map((version) => ({ when: inTheLastHours, read: readVersion(api, id, version.id) })),
+    ...open.map((version) => ({ when: "at the address of a version", read: readVersion(api, id, version.id) })),
+  ];
 }
 
 async function previews({ all, one }, { id }) {
@@ -119,8 +131,8 @@ async function previews({ all, one }, { id }) {
     when: `in the preview ${preview.name}`,
     read: async () => {
       try {
-        const { env = {}, exports } = await one(`workers/workers/${id}/previews/${preview.id}/deployments/latest`);
-        return [...Object.values(env), ...movedHere(exports)];
+        const { env, exports } = await one(`workers/workers/${id}/previews/${preview.id}/deployments/latest`);
+        return [...Object.values(env ?? {}), ...movedHere(exports)];
       } catch (error) {
         if (error.codes?.some((code) => withoutDeployment.has(code))) return [];
         throw error;
@@ -135,11 +147,12 @@ async function consumers(_, { references }) {
 
 export async function checkStorage({ given, api, now, say }) {
   const names = new Map(Object.values(given.ids).flatMap((ids) => Object.entries(ids).map(([name, id]) => [id, name])));
+  let owners;
   const notGiven = (worker, binding) => {
     const { type } = binding;
     if (withoutStorage.has(type)) return [];
     if (!Object.hasOwn(reached, type)) return [`${type}, which this check cannot compare`];
-    const target = reached[type](binding, worker);
+    const target = reached[type](binding, worker, owners);
     const allowed = [...(given.workers[worker]?.[type] ?? []), ...(reachesItself.has(type) ? [worker] : [])];
     return allowed.includes(target) ? [] : [`${type} ${names.get(target) ?? target}`];
   };
@@ -151,13 +164,20 @@ export async function checkStorage({ given, api, now, say }) {
     said.add(line);
   };
 
-  for (const worker of await api.all("workers/workers")) {
-    const missing = ({ message }) => report("Something may be missing here", `${worker.name}: ${message}`);
-    for (const places of [consumers, versions, previews]) {
-      const found = (await places(api, worker, now - hours * 60 * 60 * 1000).catch(missing)) ?? [];
-      if (found.length > most) missing(new Error(`only ${most} of ${found.length} ${places.name} were read`));
+  const missing = (what) => ({ message }) => report("Something may be missing here", `${what}: ${message}`);
+  const namespaces = await api.all("workers/durable_objects/namespaces").catch(missing("Durable Objects"));
+  owners = namespaces && new Map(namespaces.map(({ id, script }) => [id, script]));
+
+  const workers = await api.all("workers/workers");
+  for (const name of new Set(Object.keys(given.workers)).difference(new Set(workers.map(({ name }) => name)))) {
+    missing(name)(new Error("Cloudflare does not list this Worker"));
+  }
+  for (const worker of workers) {
+    for (const places of [consumers, deployments, versions, previews]) {
+      const found = (await places(api, worker, now - hours * 60 * 60 * 1000).catch(missing(worker.name))) ?? [];
+      if (found.length > most) missing(worker.name)(new Error(`only ${most} of ${found.length} ${places.name} were read`));
       for (const { when, read } of found.slice(0, most)) {
-        const bindings = (await read().catch(missing)) ?? [];
+        const bindings = (await read().catch(missing(worker.name))) ?? [];
         for (const what of bindings.flatMap((binding) => notGiven(worker.name, binding))) {
           report("Storage that the files do not give", `${worker.name} reaches ${what}, ${when}`);
         }

@@ -1,4 +1,8 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { checkStorage, cloudflare } from "./storage.mjs";
 
@@ -16,10 +20,17 @@ const given = {
 };
 
 const example = () => ({
+  "workers/durable_objects/namespaces": [
+    { id: "rooms-of-shop", script: "shop", class: "Room" },
+    { id: "rooms-of-diary", script: "diary", class: "Room" },
+  ],
   "workers/workers": [
     { id: "1", name: "shop", deployed_on: before, references: { queues: [{ queue_name: "mail" }] } },
     { id: "2", name: "shop-previews", deployed_on: null, references: { queues: [] } },
+    { id: "4", name: "diary", deployed_on: null, references: { queues: [] } },
   ],
+  "workers/workers/4/versions": [],
+  "workers/workers/4/previews": [],
   "workers/workers/1/versions": [
     { id: "new", created_on: today },
     { id: "running", created_on: before },
@@ -33,7 +44,7 @@ const example = () => ({
       { type: "r2_bucket", bucket_name: "photos" },
       { type: "queue", queue_name: "mail" },
       { type: "service", service: "shop" },
-      { type: "durable_object_namespace", class_name: "Room" },
+      { type: "durable_object_namespace", class_name: "Room", namespace_id: "rooms-of-shop" },
       { type: "plain_text", text: "a value" },
       { type: "secret_text" },
     ],
@@ -49,12 +60,16 @@ const example = () => ({
   "workers/workers/2/previews": [
     { id: "p1", name: "pr-1" },
     { id: "p2", name: "pr-2" },
+    { id: "p3", name: "pr-3" },
   ],
   "workers/workers/2/previews/p1/deployments/latest": { env: { VERSION: { type: "version_metadata" } } },
 });
 
 const refusal = (code) => ({ status: 400, answer: { success: false, errors: [{ code, message: "a value" }], result: null } });
-const refusals = { "workers/workers/2/previews/p2/deployments/latest": refusal(10222) };
+const refusals = {
+  "workers/workers/2/previews/p2/deployments/latest": refusal(10222),
+  "workers/workers/2/previews/p3/deployments/latest": refusal(10025),
+};
 
 const list = (items, page) => ({ result: items.slice(page - 1, page), result_info: { total_count: items.length } });
 
@@ -101,6 +116,8 @@ for (const [binding, finding] of [
   [{ type: "service", service: "diary" }, "service diary"],
   [{ type: "workflow", workflow_name: "send", script_name: "diary" }, "workflow diary"],
   [{ type: "durable_object_namespace", script_name: "diary" }, "durable_object_namespace diary"],
+  [{ type: "durable_object_namespace", class_name: "Room", namespace_id: "rooms-of-diary" }, "durable_object_namespace diary"],
+  [{ type: "durable_object_namespace", namespace_id: "rooms-of-nobody" }, "durable_object_namespace rooms-of-nobody"],
   [{ type: "durable_object_namespace", script_name: "shop", dispatch_namespace: "all" }, "durable_object_namespace shop in all"],
   [{ type: "pipelines", stream: "id-of-visits" }, "pipelines id-of-visits"],
   [{ type: "ai" }, "ai, which this check cannot compare"],
@@ -109,6 +126,9 @@ for (const [binding, finding] of [
   [{ type: "inherit" }, "inherit, which this check cannot compare"],
   [{ type: "k2", stream: "events" }, "k2, which this check cannot compare"],
   [{ type: "dispatch_namespace", namespace: "all" }, "dispatch_namespace, which this check cannot compare"],
+  [{ type: "ai_search", instance_name: "words" }, "ai_search, which this check cannot compare"],
+  [{ type: "secrets_store_secret", secret_name: "key" }, "secrets_store_secret, which this check cannot compare"],
+  [{ type: "worker_loader" }, "worker_loader, which this check cannot compare"],
   [{ type: "vectorize", index_name: "words" }, "vectorize, which this check cannot compare"],
   [{ type: "constructor" }, "constructor, which this check cannot compare"],
   [{ type: "queue", queue_name: "a\n::warning::b" }, "queue a?::warning::b"],
@@ -186,9 +206,7 @@ test("it names all storage of a preview", async () => {
 
 test("it names all storage of a Worker without a file, except its own", async () => {
   const answers = example();
-  answers["workers/workers"] = [
-    { id: "3", name: "stranger", deployed_on: null, references: { queues: [{ queue_name: "mail" }] } },
-  ];
+  answers["workers/workers"].push({ id: "3", name: "stranger", deployed_on: null, references: { queues: [{ queue_name: "mail" }] } });
   answers["workers/workers/3/versions"] = [{ id: "v", created_on: today }];
   answers["workers/workers/3/previews"] = [];
   answers["workers/workers/3/versions/v"] = {
@@ -215,7 +233,7 @@ test("it still names what runs when another version is gone", async () => {
 
 test("it reads what runs first, and says when it leaves out versions", async () => {
   const answers = withBinding({ type: "queue", queue_name: "letters" });
-  const many = Array.from({ length: 100 }, (_, index) => `n${index}`);
+  const many = Array.from({ length: 101 }, (_, index) => `n${index}`);
   answers["workers/workers/1/versions"] = many.map((id) => ({ id, created_on: today }));
   for (const id of many) answers[`workers/workers/1/versions/${id}`] = { id };
   assert.deepEqual(await check(answers), {
@@ -224,6 +242,9 @@ test("it reads what runs first, and says when it leaves out versions", async () 
   });
 });
 
+const ownerOf = (path) =>
+  [["durable_objects", "Durable Objects"], ["/2/", "shop-previews"], ["/4/", "diary"]].find(([part]) => path.includes(part))?.[1] ?? "shop";
+
 for (const path of Object.keys(example()).filter((path) => path !== "workers/workers")) {
   test(`it says when Cloudflare refuses ${path}, and still names the rest`, async () => {
     const answers = example();
@@ -231,13 +252,13 @@ for (const path of Object.keys(example()).filter((path) => path !== "workers/wor
     delete answers[path];
     assert.deepEqual(await check(answers), {
       findings: ["shop-previews reaches queue letters, now"],
-      unanswered: [`${path.includes("/2/") ? "shop-previews" : "shop"}: ${path}: Cloudflare refused with 400, 10000`],
+      unanswered: [`${ownerOf(path)}: ${path}: Cloudflare refused with 400, 10000`],
     });
   });
 }
 
 test("it fails when Cloudflare refuses the list of the Workers", async () => {
-  await assert.rejects(check({}), /workers\/workers: Cloudflare refused/);
+  await assert.rejects(check({ "workers/durable_objects/namespaces": [] }), /workers\/workers: Cloudflare refused/);
 });
 
 test("it reads each page, with a total or without", async () => {
@@ -272,4 +293,51 @@ test("it asks again when Cloudflare fails once, and no more", async () => {
     });
   assert.deepEqual(await api(503, 200).one("x"), { id: "1" });
   await assert.rejects(api(503, 429).one("x"), /x: Cloudflare failed with 429/);
+});
+
+test("it says when Cloudflare leaves out a Worker of the files", async () => {
+  const answers = example();
+  answers["workers/workers"].pop();
+  assert.deepEqual((await check(answers)).unanswered, ["diary: Cloudflare does not list this Worker"]);
+});
+
+test("it still names what runs when a list is refused, or a field is null", async () => {
+  const answers = withBinding({ type: "queue", queue_name: "letters" });
+  answers["workers/workers/1/versions/running"].exports = null;
+  delete answers["workers/workers/1/versions"];
+  assert.deepEqual((await check(answers)).findings, ["shop reaches queue letters, now"]);
+});
+
+test("the program fails when it names something, and passes when it does not", async () => {
+  const folder = await mkdtemp(join(tmpdir(), "storage-"));
+  try {
+    const run = async (queues) => {
+      const answers = {
+        "workers/durable_objects/namespaces": [],
+        "workers/workers": [{ id: "1", name: "shop", deployed_on: null, references: { queues } }],
+        "workers/workers/1/versions": [],
+        "workers/workers/1/previews": [],
+      };
+      await writeFile(join(folder, "given.json"), JSON.stringify({ ids: {}, workers: { shop: {} } }));
+      await writeFile(
+        join(folder, "fetch.mjs"),
+        `const answers = ${JSON.stringify(answers)};
+        globalThis.fetch = async (address) => {
+          const result = answers[new URL(address).pathname.replace("/client/v4/accounts/an-account/", "")];
+          return { status: 200, json: async () => ({ success: true, result, result_info: { total_count: result.length } }) };
+        };`,
+      );
+      return spawnSync(
+        process.execPath,
+        ["--import", join(folder, "fetch.mjs"), join(import.meta.dirname, "storage.mjs"), join(folder, "given.json")],
+        { encoding: "utf8", env: { CLOUDFLARE_ACCOUNT_ID: "an-account", CLOUDFLARE_API_TOKEN: "a-key" } },
+      );
+    };
+    const clean = await run([]);
+    assert.deepEqual([clean.status, clean.stdout], [0, "Each Worker reaches only what the files give it\n"]);
+    const found = await run([{ queue_name: "mail" }]);
+    assert.deepEqual([found.status, found.stdout], [1, "::error title=Storage that the files do not give::shop reaches queue mail, now\n"]);
+  } finally {
+    await rm(folder, { recursive: true });
+  }
 });
