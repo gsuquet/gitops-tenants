@@ -7,7 +7,7 @@ set -euo pipefail
 # shellcheck source=SCRIPTDIR/../_lib/common.sh
 source .mise/tasks/_lib/common.sh
 
-require git jq jsonschema terraform
+require git jq jsonschema tofu
 
 base=""
 while [ "$#" -gt 0 ]; do
@@ -53,7 +53,7 @@ trap 'rm -rf "$before"' EXIT
 git archive "$base" | tar -x -C "$before"
 
 read_file() {
-  printf 'jsonencode(try(yamldecode(file("%s")).spec, {}))\n' "$1" | terraform -chdir="$before" console | jq -r 'fromjson | '"$2"
+  printf 'jsonencode(try(yamldecode(file("%s")).spec, {}))\n' "$1" | tofu -chdir="$before" console | jq -r 'fromjson | '"$2"
 }
 
 made_of() {

@@ -32,7 +32,7 @@ locals {
     [for path, part in local.runs : "${path}: ${part.project} stays at home, so nothing of it can run on ${part.runs}." if !part.is_retired && try(local.projects[part.project].privacy, null) == "home" && part.place != null && !try(part.place.home, false)],
     [for name in distinct(local.type_names) : "${name}: two types have this name." if length([for other in local.type_names : other if other == name]) > 1],
     flatten([for path, type in local.types : [for place in keys(type.places) : "${path}: platform.yaml has no place ${place}." if !contains(keys(local.platform.places), place)]]),
-    [for path, type in local.types : "${path}: Terraform makes ${join(", ", sort(local.can_make[split("/", path)[1]]))} on cloudflare, and no ${coalesce(type.places.cloudflare, "other thing")}." if try(!contains(local.can_make[split("/", path)[1]], type.places.cloudflare), false)],
+    [for path, type in local.types : "${path}: OpenTofu makes ${join(", ", sort(local.can_make[split("/", path)[1]]))} on cloudflare, and no ${coalesce(type.places.cloudflare, "other thing")}." if try(!contains(local.can_make[split("/", path)[1]], type.places.cloudflare), false)],
     [for path, type in local.types : "${path}: it is not offered at its keeper, ${coalesce(type.keeper, "nowhere")}." if type.keeper != null && !contains(keys(type.places), coalesce(type.keeper, "nowhere"))],
     [for path, type in local.types : "${path}: every place has to say what it speaks, or none." if length(distinct([for word in values(type.speaks) : word == null])) > 1],
     [for path, type in local.types : "${path}: it writes what it speaks in two ways." if length(distinct(compact(values(type.speaks)))) != length(distinct([for word in compact(values(type.speaks)) : lower(word)]))],

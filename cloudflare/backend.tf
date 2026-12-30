@@ -4,7 +4,6 @@ terraform {
     key          = "cloudflare/terraform.tfstate"
     region       = "auto"
     use_lockfile = true
-    encrypt      = true
 
     skip_credentials_validation = true
     skip_metadata_api_check     = true

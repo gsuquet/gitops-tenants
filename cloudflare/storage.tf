@@ -6,7 +6,7 @@ resource "cloudflare_r2_bucket" "resource" {
   location   = "weur"
 
   lifecycle {
-    prevent_destroy = true
+    prevent_destroy = !var.is_test
     ignore_changes  = [location, storage_class]
   }
 
@@ -20,7 +20,7 @@ resource "cloudflare_queue" "resource" {
   queue_name = each.key
 
   lifecycle {
-    prevent_destroy = true
+    prevent_destroy = !var.is_test
     ignore_changes  = [settings]
   }
 
@@ -34,7 +34,7 @@ resource "cloudflare_workers_kv_namespace" "resource" {
   title      = each.key
 
   lifecycle {
-    prevent_destroy = true
+    prevent_destroy = !var.is_test
   }
 
   depends_on = [terraform_data.files]

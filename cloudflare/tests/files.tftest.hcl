@@ -5,6 +5,7 @@ override_resource {
 }
 
 variables {
+  is_test         = true
   account_id      = "0123456789abcdef0123456789abcdef"
   access_policies = { internet-open = "everyone", household-standard = "people", owner-sensitive = "owner", deployment-admin = "check" }
 }
@@ -99,7 +100,7 @@ run "it_refuses_what_it_does_not_make" {
   expect_failures = [terraform_data.files]
 
   assert {
-    condition     = local.mistakes == ["types/resources/event-stream.yaml: Terraform makes artifacts, basin, d1, kv, queues, r2 on cloudflare, and no k2."]
+    condition     = local.mistakes == ["types/resources/event-stream.yaml: OpenTofu makes artifacts, basin, d1, kv, queues, r2 on cloudflare, and no k2."]
     error_message = "Only the event stream is a mistake, and the mistakes are: ${join(" ", local.mistakes)}"
   }
 }
@@ -142,9 +143,9 @@ run "it_names_each_mistake_of_the_types" {
       "projects/shop/resources/mail.yaml: queue has no size to choose.",
       "site: two types have this name.",
       "types/resources/database.yaml: platform.yaml has no place moon.",
-      "types/components/robot-arm.yaml: Terraform makes worker on cloudflare, and no other thing.",
-      "types/components/site.yaml: Terraform makes worker on cloudflare, and no pages.",
-      "types/resources/cache.yaml: Terraform makes artifacts, basin, d1, kv, queues, r2 on cloudflare, and no other thing.",
+      "types/components/robot-arm.yaml: OpenTofu makes worker on cloudflare, and no other thing.",
+      "types/components/site.yaml: OpenTofu makes worker on cloudflare, and no pages.",
+      "types/resources/cache.yaml: OpenTofu makes artifacts, basin, d1, kv, queues, r2 on cloudflare, and no other thing.",
       "types/resources/vault.yaml: it is not offered at its keeper, home.",
       "types/resources/vault.yaml: every place has to say what it speaks, or none.",
       "types/resources/ledger.yaml: it writes what it speaks in two ways.",
