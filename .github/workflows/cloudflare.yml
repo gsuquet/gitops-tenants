@@ -43,34 +43,34 @@ jobs:
           persist-credentials: false
           ref: main
 
-      - name: Install terraform
+      - name: Install opentofu
         uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
           cache: false
           minimum_release_age: 3d
-          install_args: terraform
+          install_args: opentofu
 
       - name: Make on Cloudflare what the files ask for
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.STATE_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.STATE_SECRET_ACCESS_KEY }}
-          AWS_SSE_CUSTOMER_KEY: ${{ secrets.STATE_ENCRYPTION_KEY }}
+          TF_VAR_state_encryption_key: ${{ secrets.STATE_ENCRYPTION_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           TF_VAR_account_id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          : "${AWS_SSE_CUSTOMER_KEY:?the secret STATE_ENCRYPTION_KEY is missing}"
-          terraform -chdir=cloudflare init -no-color -lockfile=readonly
-          terraform -chdir=cloudflare plan -no-color -out="$RUNNER_TEMP/plan"
-          terraform -chdir=cloudflare apply -no-color "$RUNNER_TEMP/plan"
+          : "${TF_VAR_state_encryption_key:?the secret STATE_ENCRYPTION_KEY is missing}"
+          tofu -chdir=cloudflare init -no-color -lockfile=readonly
+          tofu -chdir=cloudflare plan -no-color -out="$RUNNER_TEMP/plan"
+          tofu -chdir=cloudflare apply -no-color "$RUNNER_TEMP/plan"
 
       - name: Show the identifiers of what exists
         if: ${{ !cancelled() }}
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.STATE_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.STATE_SECRET_ACCESS_KEY }}
-          AWS_SSE_CUSTOMER_KEY: ${{ secrets.STATE_ENCRYPTION_KEY }}
+          TF_VAR_state_encryption_key: ${{ secrets.STATE_ENCRYPTION_KEY }}
         run: |
-          terraform -chdir=cloudflare output -no-color > "$RUNNER_TEMP/made.txt"
+          tofu -chdir=cloudflare output -no-color > "$RUNNER_TEMP/made.txt"
           { printf '```text\n'; cat "$RUNNER_TEMP/made.txt"; printf '```\n'; } >> "$GITHUB_STEP_SUMMARY"
 
   cloudflare-plan:
@@ -92,22 +92,22 @@ jobs:
           persist-credentials: false
           ref: main
 
-      - name: Install terraform
+      - name: Install opentofu
         uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
           cache: false
           minimum_release_age: 3d
-          install_args: terraform
+          install_args: opentofu
 
       - name: Show what the files ask for on Cloudflare, and change nothing
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.STATE_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.STATE_SECRET_ACCESS_KEY }}
-          AWS_SSE_CUSTOMER_KEY: ${{ secrets.STATE_ENCRYPTION_KEY }}
+          TF_VAR_state_encryption_key: ${{ secrets.STATE_ENCRYPTION_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           TF_VAR_account_id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          : "${AWS_SSE_CUSTOMER_KEY:?the secret STATE_ENCRYPTION_KEY is missing}"
-          terraform -chdir=cloudflare init -no-color -lockfile=readonly
-          terraform -chdir=cloudflare plan -no-color -lock=false | tee "$RUNNER_TEMP/plan.txt"
+          : "${TF_VAR_state_encryption_key:?the secret STATE_ENCRYPTION_KEY is missing}"
+          tofu -chdir=cloudflare init -no-color -lockfile=readonly
+          tofu -chdir=cloudflare plan -no-color -lock=false | tee "$RUNNER_TEMP/plan.txt"
           { printf '```text\n'; cat "$RUNNER_TEMP/plan.txt"; printf '```\n'; } >> "$GITHUB_STEP_SUMMARY"

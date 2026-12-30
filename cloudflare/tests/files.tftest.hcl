@@ -5,6 +5,7 @@ override_resource {
 }
 
 variables {
+  is_test         = true
   account_id      = "0123456789abcdef0123456789abcdef"
   access_policies = { internet-open = "everyone", household-standard = "people", owner-sensitive = "owner", deployment-admin = "check" }
 }
@@ -99,7 +100,7 @@ run "it_refuses_what_it_does_not_make" {
   expect_failures = [terraform_data.files]
 
   assert {
-    condition     = local.mistakes == ["projects/shop/resources/mail.yaml: Terraform makes no queue on cloudflare yet."]
+    condition     = local.mistakes == ["projects/shop/resources/mail.yaml: OpenTofu makes no queue on cloudflare yet."]
     error_message = "Only the queue is a mistake, and the mistakes are: ${join(" ", local.mistakes)}"
   }
 }
