@@ -128,7 +128,7 @@ resource "cloudflare_zero_trust_access_application" "address" {
   destinations         = [{ type = "public", uri = each.key }]
   policies = [
     for index, id in concat([module.found.policies[local.policies[each.value.open_to]]], each.value.open_to == "internet" ? [] : local.deployment_policy[each.value.to]) :
-    { id = id, precedence = index + 1 }
+    { id = id, precedence = index + 1 } if contains(keys(local.attached), each.key)
   ]
 
   lifecycle {

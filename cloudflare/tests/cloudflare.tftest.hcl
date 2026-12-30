@@ -45,11 +45,11 @@ run "it_opens_what_the_files_open" {
 
   assert {
     condition = { for address, door in cloudflare_zero_trust_access_application.address : address => "${door.destinations[0].uri} ${join(" ", door.policies[*].id)}" } == {
-      "admin.example.com" = "admin.example.com owner check"
+      "admin.example.com" = "admin.example.com "
       "example.com"       = "example.com everyone"
       "team.example.com"  = "team.example.com people"
     }
-    error_message = "Each open address on Cloudflare must have the policy of its audience."
+    error_message = "Each open address on Cloudflare must have the policy of its audience, and nobody may pass while it waits."
   }
 
   assert {
@@ -205,5 +205,30 @@ run "an_open_address_stays_when_cloudflare_answers_in_part" {
   assert {
     condition     = cloudflare_workers_custom_domain.address["example.com"].zone_id == "zone"
     error_message = "An address that is open must not close because its zone or the first code of its component is not in the answer."
+  }
+}
+
+run "an_address_lets_its_audience_in_once_it_leads_to_its_component" {
+  command = plan
+
+  override_module {
+    target = module.found
+    outputs = {
+      databases = { orders = "5" }
+      addresses = {}
+      workers   = { admin = "1", admin-previews = "2", site = "3", site-previews = "4" }
+      deployed  = ["admin", "site"]
+      zones     = { "example.com" = "zone" }
+      policies  = { internet-open = "everyone", household-standard = "people", owner-sensitive = "owner", deployment-admin = "check" }
+    }
+  }
+
+  variables {
+    folder = "tests/open"
+  }
+
+  assert {
+    condition     = join(" ", cloudflare_zero_trust_access_application.address["admin.example.com"].policies[*].id) == "owner check"
+    error_message = "The platform and the check of its deployment must pass the sign-in of an address that is open to the platform."
   }
 }
