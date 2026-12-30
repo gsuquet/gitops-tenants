@@ -215,8 +215,8 @@ Two secrets of the environment `cloudflare` hold what a public file cannot. Fill
   `analytics`.
 
 What has no secret yet is not made. The job then makes everything else, and fails with the names of what waits. The
-Terraform state holds these secrets too, in its private bucket. A new `BASIN_CATALOG_TOKEN` counts for new `analytics`
-only: for the others, change the token of each sink on Cloudflare, then update its pipeline there.
+Terraform state holds these secrets too, encrypted, in its private bucket. A new `BASIN_CATALOG_TOKEN` counts for new
+`analytics` only: for the others, change the token of each sink on Cloudflare, then update its pipeline there.
 
 ### Remove a component
 
@@ -266,6 +266,7 @@ limited to `main`, with these secrets:
 | `CLOUDFLARE_API_TOKEN` | An account token with `Workers Scripts: Edit`, `D1: Edit`, `Access: Apps and Policies: Edit` and `Zone: Read`, and the rights of the other [storage](#storage-on-cloudflare) that is used |
 | `DATABASE_PASSWORDS`, `BASIN_CATALOG_TOKEN` | Only for the [storage](#storage-on-cloudflare) that needs them |
 | `STATE_ACCESS_KEY_ID`, `STATE_SECRET_ACCESS_KEY`, `STATE_ENDPOINT_URL` | The S3 credentials of the bucket `terraform-state-tenants`, from the outputs of `accounts/cloudflare` in infra |
+| `STATE_ENCRYPTION_KEY` | The key that encrypts the state, from infra. Nobody can read the state without it, and the job stops when it is missing. |
 
 Every check is a mise task of [`.mise/tasks/`](.mise/tasks/), with the tools pinned in
 [`.mise/config.toml`](.mise/config.toml) and its lockfile; `mise tasks` lists them. Run the same checks locally:
