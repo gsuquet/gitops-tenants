@@ -8,6 +8,10 @@ With gitops-tenants you can deploy the applications of a tenant project to a clu
 folder `clusters/<cluster>/<tenant>/<project>/` holds the manifests of one tenant project, and the cluster's Argo CD
 syncs its `*.yaml` files into the namespace `<tenant>-<project>`, so a merge to `main` is a deployment.
 
+`platform.yaml`, `people/` and `projects/` describe the platform and its projects for
+[`gsuquet/atrium`](https://github.com/gsuquet/atrium), which will read them. They say what is wanted, in the words of
+Atrium. No cluster reads these files, and Argo CD only follows `clusters/`.
+
 Unlike [`gsuquet/gitops-platform`](https://github.com/gsuquet/gitops-platform), whose manifests are rendered from
 [`gsuquet/infra`](https://github.com/gsuquet/infra), the manifests here are written by hand by each tenant.
 
@@ -60,6 +64,26 @@ find clusters -mindepth 3 -maxdepth 3 -type d
    ResourceQuota and a LimitRange. [About tenants](https://github.com/gsuquet/infra/blob/main/docs/explanation/about-tenants.md)
    explains each limit.
 
+3. A project of Atrium is a domain, in the sense of domain-driven design: what belongs together because it serves one
+   purpose, such as `developer-platform`. An app is a component in it.
+   [A project is a domain](https://github.com/gsuquet/atrium/blob/main/docs/decisions/0013-a-project-is-a-domain.md)
+   says why. Each one is a folder of small files, one for each thing. The name in a file is
+   the one in its path, and for `project.yaml` that of its folder:
+
+    ```text
+    platform.yaml                                   what the platform offers, its prices and limits
+    groups/<group>.yaml                             limits and rights of a group that owns projects
+    people/<person>.yaml                            only for other limits or rights than everyone
+    projects/<project>/project.yaml                 owner, members, privacy, where it runs
+    projects/<project>/components/<component>.yaml  type, repository, where it runs
+    projects/<project>/resources/<resource>.yaml    type, size, where it runs
+    projects/<project>/endpoints/<address>.yaml     where the address leads, and who can reach it
+    ```
+
+    A component that runs on Cloudflare has a Worker of the same name.
+    [One file for each thing](https://github.com/gsuquet/atrium/blob/main/docs/decisions/0005-one-file-for-each-thing.md)
+    explains the format.
+
 ### Run gitops-tenants
 
 1. Change the files of a project folder on a branch and open a pull request.
@@ -95,6 +119,8 @@ Use conventional commits and squash pull requests. Work is tracked in [infra iss
 * [`gsuquet/infra`](https://github.com/gsuquet/infra): the tenants, clusters and their Argo CD objects.
 * [About tenants](https://github.com/gsuquet/infra/blob/main/docs/explanation/about-tenants.md): what isolates a
   tenant project.
+* [About the architecture of Atrium](https://github.com/gsuquet/atrium/blob/main/docs/explanation/about-architecture.md):
+  what it reads in `platform.yaml`, `people/` and `projects/`.
 * [Argo CD](https://argo-cd.readthedocs.io/): how each cluster syncs its folders.
 
 ## How to get help

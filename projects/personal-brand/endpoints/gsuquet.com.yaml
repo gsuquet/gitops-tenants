@@ -1,0 +1,7 @@
+apiVersion: atrium.gsuquet.com/v1alpha1
+kind: Endpoint
+metadata:
+  name: gsuquet.com
+spec:
+  to: portfolio
+  openTo: internet

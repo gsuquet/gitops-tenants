@@ -1,0 +1,8 @@
+apiVersion: atrium.gsuquet.com/v1alpha1
+kind: Component
+metadata:
+  name: atrium
+spec:
+  type: web-app
+  repository: github.com/gsuquet/atrium
+  runs: cloudflare

@@ -1,0 +1,9 @@
+apiVersion: atrium.gsuquet.com/v1alpha1
+kind: Project
+metadata:
+  name: developer-platform
+spec:
+  owner: gsuquet
+  members: {}
+  privacy: private
+  runs: cloudflare
