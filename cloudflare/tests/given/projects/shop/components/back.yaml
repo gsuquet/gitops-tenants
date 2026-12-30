@@ -1,0 +1,8 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Component
+metadata:
+  name: back
+spec:
+  type: service
+  repository: github.com/example/back
+  runs: cloudflare

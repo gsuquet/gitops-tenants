@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+#MISE description="Test checks/storage.mjs against an example Cloudflare, without a key"
+#MISE dir="{{config_root}}"
+set -euo pipefail
+
+# shellcheck source=SCRIPTDIR/../_lib/common.sh
+source .mise/tasks/_lib/common.sh
+
+require node
+
+node --test checks/storage.test.mjs
+log_info "The check finds the storage that the files do not give"

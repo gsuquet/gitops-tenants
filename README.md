@@ -152,7 +152,8 @@ The repository uses them in a job with `environment: production`. A project cann
 component can use a repository of the platform. A repository elsewhere gets nothing: a person gives it its token.
 
 The token names the Workers alone, but Cloudflare checks no right on the storage that a Worker binds. So the code on
-`main` of any of these repositories can reach every database, bucket and cache of the account.
+`main` of any of these repositories can reach every database, bucket and cache of the account. A job finds it within the
+hour or so: see [Who can reach which storage](#who-can-reach-which-storage).
 
 On the free plan of GitHub, a private repository has no rules for `main` and no environment. The repository itself then holds
 the secrets, and a workflow on any of its branches can read them. With a paid plan, set `private_rules` in
@@ -260,6 +261,36 @@ What has no secret yet is not made. The job then makes everything else, and fail
 OpenTofu state holds these secrets too, encrypted, in its private bucket. A new `BASIN_CATALOG_TOKEN` counts for new
 `analytics` only: for the others, change the token of each sink on Cloudflare, then update its pipeline there.
 
+### Who can reach which storage
+
+Cloudflare checks no right on the storage that a Worker binds, so the deployment of one component could bind the storage of
+another one, or the bucket of a state. After each run of the job `cloudflare`, so each hour, the job `storage` compares every
+Worker of the account with the files, and fails with the names of what they do not give:
+
+* A component may bind the storage in its `uses`. It may call the components of its project, and those with an endpoint
+  open to `projects` or `internet`. It may reach the Durable Objects and the workflows of its project.
+* The Worker of its previews, and a Worker that no file names, may bind no storage and call no other Worker.
+* A kind of binding that the job cannot compare counts as storage, such as `ai`, which also opens AI Search. Before a
+  component needs one, teach [`checks/storage.mjs`](checks/storage.mjs) to compare it, and let
+  [`cloudflare/given.tf`](cloudflare/given.tf) say which component may have it.
+
+The job looks at the versions that run, those of the last 24 hours, those with an open address of their own, and the latest
+deployment of each preview. It finds and does not prevent: a component had the storage until then. To solve a failure,
+add the storage to `uses`, open an endpoint of the component that is called to `projects`, or deploy without the binding.
+What a version of the last day could reach stays in the report for that day, and what a version with an open address reaches
+stays until you close the address or delete the version. If you did not expect it, delete the token
+`deploy <repository>` on Cloudflare first, and take `repository` out of its components before the next run, which would
+make a new token. Then assume that somebody read what the storage held.
+
+When the job `cloudflare` could not make everything, `storage` still runs, maybe with the files of an earlier run, and
+says so. It cannot see:
+
+* storage that a Worker reaches with a key of its own, kept as a secret;
+* a version or a preview that was deleted before the job ran, or an earlier deployment of a preview;
+* a Durable Object that a Worker took over from another one with the older setting `transferred_classes`.
+
+GitHub stops the hourly runs of a public repository after 60 days without activity in it.
+
 ### Remove a component
 
 Nothing here can delete a Worker, or storage that holds data, so a component goes in three steps, and a resource too:
@@ -282,6 +313,9 @@ Nothing here can delete a Worker, or storage that holds data, so a component goe
 | OpenTofu cannot destroy a Worker, a database, a bucket, a queue or a cache | A component or a resource lost its file, or moved to another place, while it was still on Cloudflare. Bring the file back, or follow [Remove a component](#remove-a-component). |
 | OpenTofu cannot destroy a Hyperdrive connection, a stream, a sink or a pipeline | Its password is no longer in `DATABASE_PASSWORDS`, or `BASIN_CATALOG_TOKEN` is empty. Put it back. |
 | Somebody deleted a Worker that is still wanted | Start the job `cloudflare`, and deploy the component only once it passes: the new Worker has no sign-in before that. |
+| The job `storage` names a Worker | It reaches storage that the files do not give it. [Who can reach which storage](#who-can-reach-which-storage) says what to do. |
+| The job `storage` says that something may be missing | The job could not read everything. Start it again. If the message stays, look at the rights of `CLOUDFLARE_API_TOKEN`, or at a component with more than 100 recent or open versions. |
+| The job `storage` says that the output `given` is not found | The job `cloudflare` has not passed yet. Solve that first. |
 | The OpenTofu state is lost | The bucket keeps no older copy. Set `CLOUDFLARE_CHANGES` to `false`, and write an `import` block for everything that exists before the next run. |
 | Cloudflare says that a Worker exists already | It was deployed before its file was merged, or somebody deleted and deployed it again. No sign-in of a Worker changes until this is solved. Add its name to the set in [`cloudflare/imports.tf`](cloudflare/imports.tf), and take it out after the next run that passes. |
 | GitHub says that a repository exists already | It has no need of a file. Take the file out, or add an `import` block for it to [`cloudflare/imports.tf`](cloudflare/imports.tf). |
@@ -299,7 +333,7 @@ Nothing here can delete a Worker, or storage that holds data, so a component goe
 [`ci.yml`](.github/workflows/ci.yml) and [`pr-title.yml`](.github/workflows/pr-title.yml) check every pull request:
 title, secrets and typos always, and the workflow, shell, YAML, JSON, TOML, Renovate and mise lockfile checks when
 their files change. Its check `projects` holds the project files and the types against `schemas/`, refuses a
-change that loses a component or a resource, and tests the configuration with example files, without a key.
+change that loses a component or a resource, and tests the configuration and [`checks/`](checks/) with examples, without a key.
 [`cloudflare.yml`](.github/workflows/cloudflare.yml) brings Cloudflare to what the files on `main` ask for: after each
 merge, each hour, and when you start it by hand. It does so only while the repository variable `CLOUDFLARE_CHANGES` is
 `true`. Without it, a start by hand shows the plan and changes nothing. The job needs the environment `cloudflare`,

@@ -1,0 +1,7 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Endpoint
+metadata:
+  name: office.example.com
+spec:
+  to: office
+  openTo: sign-in
