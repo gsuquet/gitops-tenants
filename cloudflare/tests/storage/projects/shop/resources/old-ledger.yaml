@@ -1,0 +1,17 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Resource
+metadata:
+  name: old-ledger
+spec:
+  type: database
+  runs: elsewhere
+  provider:
+    cloudflare:
+      hyperdrive:
+        host: db.example.com
+        database: db
+        user: shop
+  retired:
+    by: lea
+    since: 2026-12-01
+    until: 2026-12-31

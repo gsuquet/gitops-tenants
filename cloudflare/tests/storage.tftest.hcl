@@ -77,7 +77,7 @@ run "it_leaves_out_only_what_has_no_secret" {
   command = plan
 
   variables {
-    database_passwords = "{\"stock\": \"two\"}"
+    database_passwords = "{\"stock\": \"two\", \"ledger\": null}"
     catalog_token      = ""
   }
 
