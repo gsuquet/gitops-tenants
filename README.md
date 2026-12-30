@@ -278,9 +278,10 @@ The job looks at the versions that run, those of the last 24 hours, those with a
 deployment of each preview. It finds and does not prevent: a component had the storage until then. To solve a failure,
 add the storage to `uses`, open an endpoint of the component that is called to `projects`, or deploy without the binding.
 What a version of the last day could reach stays in the report for that day, and what a version with an open address reaches
-stays until you close the address or delete the version. If you did not expect it, delete the token
-`deploy <repository>` on Cloudflare first, and take `repository` out of its components before the next run, which would
-make a new token. Then assume that somebody read what the storage held.
+stays until you close the address or delete the version. If you did not expect it, set
+`CLOUDFLARE_CHANGES` to `false` first, because the next run would give the repository a new token. Then delete the token
+`deploy <repository>` on Cloudflare, and assume that somebody read what the storage held. Set the variable back to `true`
+once the repository is safe.
 
 When the job `cloudflare` could not make everything, `storage` still runs, maybe with the files of an earlier run, and
 says so. It cannot see:
