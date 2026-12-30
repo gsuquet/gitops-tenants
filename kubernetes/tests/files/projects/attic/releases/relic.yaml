@@ -1,0 +1,6 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Release
+metadata:
+  name: relic
+spec:
+  image: images.example.com/zoe/relic:1.0.0@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef

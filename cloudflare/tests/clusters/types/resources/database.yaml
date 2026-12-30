@@ -1,0 +1,13 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: ResourceType
+metadata:
+  name: database
+spec:
+  name: Database
+  hint: For the tests.
+  order: 1
+  suffix: db
+  places:
+    home:
+      cost: 0
+      makes: postgres

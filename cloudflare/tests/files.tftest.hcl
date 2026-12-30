@@ -100,7 +100,7 @@ run "it_refuses_what_it_does_not_make" {
   expect_failures = [terraform_data.files]
 
   assert {
-    condition     = local.mistakes == ["types/resources/event-stream.yaml: OpenTofu makes artifacts, basin, d1, kv, queues, r2 on cloudflare, and no k2."]
+    condition     = local.mistakes == ["types/resources/event-stream.yaml: cloudflare makes artifacts, basin, d1, kv, queues, r2, and no k2."]
     error_message = "Only the event stream is a mistake, and the mistakes are: ${join(" ", local.mistakes)}"
   }
 }
@@ -143,9 +143,9 @@ run "it_names_each_mistake_of_the_types" {
       "projects/shop/resources/mail.yaml: queue has no size to choose.",
       "site: two types have this name.",
       "types/resources/database.yaml: platform.yaml has no place moon.",
-      "types/components/robot-arm.yaml: OpenTofu makes worker on cloudflare, and no other thing.",
-      "types/components/site.yaml: OpenTofu makes worker on cloudflare, and no pages.",
-      "types/resources/cache.yaml: OpenTofu makes artifacts, basin, d1, kv, queues, r2 on cloudflare, and no other thing.",
+      "types/components/robot-arm.yaml: cloudflare makes worker, and no other thing.",
+      "types/components/site.yaml: cloudflare makes worker, and no pages.",
+      "types/resources/cache.yaml: cloudflare makes artifacts, basin, d1, kv, queues, r2, and no other thing.",
       "types/resources/vault.yaml: it is not offered at its keeper, home.",
       "types/resources/vault.yaml: every place has to say what it speaks, or none.",
       "types/resources/ledger.yaml: it writes what it speaks in two ways.",
@@ -172,6 +172,41 @@ run "it_names_each_mistake_of_the_releases" {
       "projects/shop/releases/site.yaml: site runs on cloudflare, which runs no image, so its version comes from its deployment.",
       "projects/shop/releases/other.yaml: it runs images.example.com/mia/other, but projects/shop/components/other.yaml says images.example.com/lea/other.",
     ]
+    error_message = "The mistakes are:\n${join("\n", local.mistakes)}"
+  }
+}
+
+run "it_names_each_mistake_on_a_cluster" {
+  command = plan
+
+  variables {
+    folder = "tests/clusters"
+  }
+
+  expect_failures = [terraform_data.files]
+
+  assert {
+    condition = local.mistakes == [
+      "projects/shop/components/site.yaml: home makes no storage yet, so it cannot use orders.",
+      "projects/shop/components/123.yaml: YAML does not read this name as text, so a cluster refuses it.",
+      "types/components/scheduled-task.yaml: home makes workload, and no timer.",
+      "types/components/web-app.yaml: office makes workload, and no other thing.",
+      "types/resources/database.yaml: home makes nothing of this kind, and no postgres.",
+      "projects/shop/endpoints/a.b.example.com.yaml: on a cluster, Cloudflare has a certificate for one name before example.com at most.",
+    ]
+    error_message = "The mistakes are:\n${join("\n", local.mistakes)}"
+  }
+}
+
+run "the_example_of_the_clusters_has_no_mistake" {
+  command = plan
+
+  variables {
+    folder = "../kubernetes/tests/files"
+  }
+
+  assert {
+    condition     = length(local.mistakes) == 0
     error_message = "The mistakes are:\n${join("\n", local.mistakes)}"
   }
 }

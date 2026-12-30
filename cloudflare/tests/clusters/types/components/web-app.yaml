@@ -1,0 +1,15 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: ComponentType
+metadata:
+  name: web-app
+spec:
+  name: Web app
+  hint: For the tests.
+  order: 1
+  answers: true
+  places:
+    home:
+      cost: 0
+      makes: workload
+    office:
+      cost: 0

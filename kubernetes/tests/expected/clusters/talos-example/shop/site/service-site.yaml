@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: site
+  namespace: shop-site
+  labels:
+    app.kubernetes.io/name: site
+    app.kubernetes.io/instance: site
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: site-0.1.0
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: site
+    app.kubernetes.io/instance: site
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP

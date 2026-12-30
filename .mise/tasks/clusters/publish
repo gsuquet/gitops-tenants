@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+#MISE description="Bring the branch that Argo CD follows to what clusters:render wrote, and print what changes there"
+#MISE dir="{{config_root}}"
+#USAGE flag "--rendered <dir>" help="Folder that clusters:render wrote"
+#USAGE flag "--dry-run" help="Only print what would change"
+set -euo pipefail
+
+# shellcheck source=SCRIPTDIR/../_lib/common.sh
+source .mise/tasks/_lib/common.sh
+
+require git
+
+branch=clusters
+rendered="" is_dry_run=false
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --rendered)
+      rendered="${2:-}"
+      shift 2 || fail "--rendered needs a folder"
+      ;;
+    --dry-run)
+      is_dry_run=true
+      shift
+      ;;
+    *) fail "unknown argument: $1" ;;
+  esac
+done
+[ -n "$(find "$rendered/clusters" -name '*.yaml' -print -quit)" ] || fail "$rendered/clusters holds no manifest"
+
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+
+found="$(git ls-remote origin "refs/heads/$branch")"
+parent=()
+before="$(git hash-object -t tree --stdin < /dev/null)"
+if [ -n "$found" ]; then
+  git fetch -q --depth 1 origin "refs/heads/$branch"
+  before="$(git rev-parse FETCH_HEAD)"
+  parent=(-p "$before")
+fi
+
+export GIT_INDEX_FILE="$work/index"
+git --work-tree="$rendered" add --force clusters
+after="$(git write-tree)"
+
+if git diff --quiet "$before" "$after"; then
+  log_info "Nothing changes on the clusters"
+  exit 0
+fi
+git --no-pager diff "$before" "$after"
+"$is_dry_run" && exit 0
+
+commit="$(git commit-tree "$after" "${parent[@]}" -m "chore: render $(git rev-parse HEAD)")"
+git push -q origin "$commit:refs/heads/$branch"
+log_info "The branch $branch is up to date"

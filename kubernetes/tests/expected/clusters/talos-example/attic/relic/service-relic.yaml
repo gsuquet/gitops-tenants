@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: relic
+  namespace: attic-relic
+  labels:
+    app.kubernetes.io/name: relic
+    app.kubernetes.io/instance: relic
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: relic-0.1.0
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: relic
+    app.kubernetes.io/instance: relic
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP

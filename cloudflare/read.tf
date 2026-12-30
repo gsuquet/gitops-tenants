@@ -66,6 +66,7 @@ locals {
     for path in setintersection(keys(local.parts), local.folders.endpoints) : path => merge(local.parts[path], {
       component = "projects/${local.parts[path].project}/components/${local.parts[path].to}.yaml"
       domain    = try([for domain in local.longest_first : domain if local.parts[path].name == domain || endswith(local.parts[path].name, ".${domain}")][0], null)
+      zone      = try(reverse([for domain in local.longest_first : domain if local.parts[path].name == domain || endswith(local.parts[path].name, ".${domain}")])[0], null)
       is_kept   = contains(local.kept_addresses, local.parts[path].name) || anytrue([for kept in local.kept_addresses : endswith(local.parts[path].name, ".${kept}") if !contains(local.shared_addresses, kept) && !anytrue([for domain in local.platform.domains : endswith(domain, ".${kept}")])])
       privacy   = try(local.projects[local.parts[path].project].privacy, null)
     })
@@ -78,6 +79,8 @@ locals {
       named     = try(replace(local.parts["projects/${local.parts[path].project}/components/${local.parts[path].name}.yaml"].image, "/(:[^:/@]+)?(@.+)?$/", ""), null)
     })
   }
+
+  cluster_of = { for name, place in local.platform.places : name => place.cluster if can(coalesce(place.cluster)) }
 
   longest_first    = [for domain in reverse(sort([for domain in local.platform.domains : format("%03d %s", length(domain), domain)])) : substr(domain, 4, -1)]
   shared_addresses = concat(local.platform.domains, local.home_addresses)

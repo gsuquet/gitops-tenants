@@ -1,0 +1,40 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: old
+  namespace: shop-old
+  labels:
+    app.kubernetes.io/name: old
+    app.kubernetes.io/instance: old
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: old-0.1.0
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: old
+      app.kubernetes.io/instance: old
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    - ports:
+        - port: 8080
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: shop-stock
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: stock

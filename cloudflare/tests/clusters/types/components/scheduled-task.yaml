@@ -1,0 +1,13 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: ComponentType
+metadata:
+  name: scheduled-task
+spec:
+  name: Scheduled task
+  hint: For the tests.
+  order: 2
+  answers: false
+  places:
+    home:
+      cost: 0
+      makes: timer

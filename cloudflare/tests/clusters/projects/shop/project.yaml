@@ -1,0 +1,9 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Project
+metadata:
+  name: shop
+spec:
+  owner: lea
+  members: {}
+  privacy: public
+  runs: home

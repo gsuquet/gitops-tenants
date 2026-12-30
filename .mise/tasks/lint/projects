@@ -62,6 +62,10 @@ made_of() {
   read_file "$1/types/$3/$type.yaml" ".places[\"$4\"].makes // \"\""
 }
 
+cluster_of() {
+  read_file "$1/platform.yaml" ".places[\"$2\"].cluster // \"\""
+}
+
 today="$(date -u +%F)"
 last_day='.retired.until // "" | .[:10]'
 for old in "$before"/projects/*/{components,resources}/*.yaml; do
@@ -72,6 +76,15 @@ for old in "$before"/projects/*/{components,resources}/*.yaml; do
     is="$(read_file "$PWD/${same[0]}" '.runs // ""')"
     [ -z "$was" ] || [ "$was" = "$is" ] || {
       log_error "$path: it cannot move from $was to another place. Make a new one there, and retire this one."
+      failures=$((failures + 1))
+    }
+    on="$(cluster_of "$before" "$was")"
+    [ -z "$on" ] || [ "$on" = "$(cluster_of "$PWD" "$was")" ] || {
+      log_error "$path: it runs on $on, and platform.yaml now leads $was elsewhere. Give the other cluster a place of its own."
+      failures=$((failures + 1))
+    }
+    [ -z "$on" ] || [ -e "$path" ] || {
+      log_error "$path: on a cluster, it cannot move to another project. Make a new one there, and retire this one."
       failures=$((failures + 1))
     }
     [[ "$path" == */components/* ]] || [ "$(read_file "$old" '.type // ""')" = "$(read_file "$PWD/${same[0]}" '.type // ""')" ] || {
@@ -102,6 +115,14 @@ for old in "$before"/projects/*/{components,resources}/*.yaml; do
     log_error "$path: it is kept until $until."
     failures=$((failures + 1))
   fi
+done
+for old in "$before"/projects/*/releases/*.yaml; do
+  path="${old#"$before"/}"
+  component="${path/\/releases\//\/components\/}"
+  [ ! -e "$component" ] || [ -e "$path" ] || {
+    log_error "$path: its component would leave the cluster. Mark the component as retired instead."
+    failures=$((failures + 1))
+  }
 done
 [ "$failures" -eq 0 ] || fail "This change would lose something"
 log_info "The change loses no component and no resource"

@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+#MISE description="Test that clusters:render writes the manifests of kubernetes/tests/expected, and that clusters:publish changes the branch only when they change"
+#MISE dir="{{config_root}}"
+#USAGE flag "--update" help="Write kubernetes/tests/expected again"
+set -euo pipefail
+
+# shellcheck source=SCRIPTDIR/../_lib/common.sh
+source .mise/tasks/_lib/common.sh
+
+require git helm jq yq
+
+files=kubernetes/tests/files
+expected=kubernetes/tests/expected
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+
+.mise/tasks/clusters/render --source "$files" --out "$work/rendered"
+if [ "${1:-}" = --update ]; then
+  rm -rf "$expected"
+  cp -R "$work/rendered" "$expected"
+fi
+diff -r "$expected" "$work/rendered" || fail "The manifests changed. If that is right, run 'mise run test:clusters --update'"
+
+cp -R "$files" "$work/twice"
+mkdir -p "$work/twice/clusters/talos-example/shop/site"
+if .mise/tasks/clusters/render --source "$work/twice" --out "$work/refused" 2> "$work/said"; then
+  fail "It overwrites manifests that somebody wrote by hand"
+fi
+grep -qF "clusters/talos-example/shop/site is written by hand" "$work/said" || fail "It says: $(cat "$work/said")"
+
+refuses_the_route() {
+  local why="$1" hostnames="$2" expected="$3" folder="$work/routes/clusters/talos-example/house/robber"
+  rm -rf "$work/routes" "$work/refused"
+  cp -R "$files" "$work/routes"
+  mkdir -p "$folder"
+  printf '{"kind": "HTTPRoute", "spec": %s}\n' "$hostnames" > "$folder/httproute-robber.yaml"
+  if .mise/tasks/clusters/render --source "$work/routes" --out "$work/refused" 2> "$work/said"; then fail "It accepts $why"; fi
+  grep -qF "$expected" "$work/said" || fail "It says: $(cat "$work/said")"
+}
+refuses_the_route "a route for the address of another component" '{"hostnames": ["example.com"]}' "Two components answer for the same hostname: example.com"
+refuses_the_route "a route for every address" '{}' "names no hostname"
+refuses_the_route "a route with an empty list" '{"hostnames": []}' "names no hostname"
+refuses_the_route "a wildcard" '{"hostnames": ["*.example.com"]}' "has a wildcard"
+
+two_routes="$work/two/clusters/talos-example/house/split"
+cp -R "$files" "$work/two"
+mkdir -p "$two_routes" "$work/two/clusters/gke-example/house/split"
+for route in one two; do
+  printf '{"kind": "HTTPRoute", "spec": {"hostnames": ["split.example.com"]}}\n' > "$two_routes/httproute-$route.yaml"
+done
+cp "$two_routes/httproute-one.yaml" "$work/two/clusters/gke-example/house/split/"
+.mise/tasks/clusters/render --source "$work/two" --out "$work/split" 2> "$work/said" || fail "It refuses two routes of one component: $(cat "$work/said")"
+printf '{"kind": "HTTPRouteList", "items": [{"kind": "HTTPRoute", "spec": {"hostnames": ["example.com"]}}]}\n' > "$two_routes/list.yaml"
+if .mise/tasks/clusters/render --source "$work/two" --out "$work/listed" 2> "$work/said"; then fail "It accepts a list with a route of another component"; fi
+grep -qF "same hostname: example.com" "$work/said" || fail "It says: $(cat "$work/said")"
+
+rm -rf "$work/refused"
+cp -R "$files" "$work/broken"
+rm "$work/broken/types/components/web-app.yaml"
+if .mise/tasks/clusters/render --source "$work/broken" --out "$work/refused" 2> "$work/said"; then
+  fail "It accepts a component without its type"
+fi
+grep -qF "types/components/web-app.yaml is missing" "$work/said" || fail "It says: $(cat "$work/said")"
+
+unset "${!GIT_@}"
+export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.com GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.com
+git init -q --bare "$work/origin"
+git init -q "$work/copy"
+mkdir -p "$work/copy/.mise/tasks"
+cp -R .mise/tasks/{_lib,clusters} "$work/copy/.mise/tasks"
+echo 'deployment-*' > "$work/copy/.gitignore"
+git -C "$work/copy" remote add origin "$work/origin"
+git -C "$work/copy" add .
+git -C "$work/copy" -c commit.gpgsign=false commit -q --no-verify -m start
+
+publish() { (cd "$work/copy" && .mise/tasks/clusters/publish --rendered "$work/rendered" "$@" 2> /dev/null); }
+commits() { git -C "$work/origin" rev-list --count clusters 2> /dev/null || echo 0; }
+published() { git -C "$work/origin" show "clusters:$1"; }
+
+site=clusters/talos-example/shop/site/deployment-site.yaml
+grep -qF "+++ b/$site" <<< "$(publish --dry-run)" || fail "A dry run does not show the new manifests"
+[ "$(commits)" = 0 ] || fail "A dry run changes the branch"
+
+publish > /dev/null
+[ "$(published "$site")" = "$(cat "$work/rendered/$site")" ] || fail "The branch does not hold the manifests"
+
+[ -z "$(publish)" ] || fail "It finds a change where there is none"
+[ "$(commits)" = 1 ] || fail "It makes a commit without a change"
+
+rm -r "$work/rendered/clusters/talos-example/shop/site"
+publish > /dev/null
+[ "$(commits)" = 2 ] || fail "It does not add a commit to the branch"
+if published "$site" 2> /dev/null; then fail "The branch keeps a manifest that is gone"; fi
+
+rm -r "$work/rendered/clusters"
+mkdir "$work/rendered/clusters"
+if publish > /dev/null; then fail "It empties the branch"; fi
+
+log_info "The manifests and the branch are as expected"

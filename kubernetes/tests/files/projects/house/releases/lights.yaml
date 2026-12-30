@@ -1,0 +1,6 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Release
+metadata:
+  name: lights
+spec:
+  image: images.example.com/house/lights:1.4.0@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef

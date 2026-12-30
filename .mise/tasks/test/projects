@@ -27,6 +27,15 @@ spec:
   repository: code.example.com/lea/site
   runs: cloudflare
 YAML
+mkdir "$copy/projects/shop/releases"
+cat > "$copy/projects/shop/releases/site.yaml" << 'YAML'
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Release
+metadata:
+  name: site
+spec:
+  image: images.example.com/lea/site:1.4.0@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+YAML
 in_copy init -q
 in_copy add .
 in_copy commit -q --no-verify -m start
@@ -64,5 +73,19 @@ refuses "another type" "its type cannot change"
 
 rm "$copy/$orders"
 refuses "a file that is gone" "mark it as retired instead of deleting it"
+
+rm "$copy/projects/shop/releases/site.yaml"
+refuses "a component without its release" "its component would leave the cluster"
+
+sed -i.old 's/^  runs: cloudflare/  runs: elsewhere/' "$copy/projects/shop/components/site.yaml"
+sed -i.old '/^    elsewhere:/a\      cluster: talos-example' "$copy/platform.yaml"
+in_copy commit -q --no-verify -a -m "on a cluster"
+
+sed -i.old '/cluster: talos-example/d' "$copy/platform.yaml"
+refuses "a place that is no longer the cluster" "it runs on talos-example"
+
+mkdir -p "$copy/projects/attic/components"
+mv "$copy/projects/shop/components/site.yaml" "$copy/projects/attic/components/"
+refuses "a move to another project" "it cannot move to another project"
 
 log_info "No change can lose what is made"
