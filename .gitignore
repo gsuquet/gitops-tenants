@@ -98,6 +98,7 @@ crash.log
 crash.*.log
 *.tfvars
 *.tfvars.json
+!cloudflare/policies.auto.tfvars.json
 override.tf
 override.tf.json
 *_override.tf
