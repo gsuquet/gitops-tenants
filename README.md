@@ -157,6 +157,7 @@ limited to `main`, with these secrets:
 | `CLOUDFLARE_ACCOUNT_ID` | The identifier of the account |
 | `CLOUDFLARE_API_TOKEN` | An account token with `Workers Scripts: Edit`, `D1: Edit`, `Access: Apps and Policies: Edit` and `Zone: Read` |
 | `STATE_ACCESS_KEY_ID`, `STATE_SECRET_ACCESS_KEY`, `STATE_ENDPOINT_URL` | The S3 credentials of the bucket `terraform-state-tenants`, from the outputs of `accounts/cloudflare` in infra |
+| `STATE_ENCRYPTION_KEY` | The key that encrypts the state, from infra. Nobody can read the state without it, and the job stops when it is missing. |
 
 Every check is a mise task of [`.mise/tasks/`](.mise/tasks/), with the tools pinned in
 [`.mise/config.toml`](.mise/config.toml) and its lockfile; `mise tasks` lists them. Run the same checks locally:
