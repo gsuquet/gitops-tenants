@@ -1,0 +1,138 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: zigbee2mqtt
+  namespace: smart-home-zigbee2mqtt
+  labels:
+    app.kubernetes.io/name: zigbee2mqtt
+    app.kubernetes.io/instance: zigbee2mqtt
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: zigbee2mqtt
+      app.kubernetes.io/instance: zigbee2mqtt
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: zigbee2mqtt
+        app.kubernetes.io/name: zigbee2mqtt
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        fsGroup: 65532
+        fsGroupChangePolicy: OnRootMismatch
+        runAsGroup: 65532
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: zigbee2mqtt
+          image: ghcr.io/koenkk/zigbee2mqtt:2.7.0@sha256:7da30df2c3e53ea02e0bbce0241306358e946b2b5ce6ec02ecdf90be0a96c694
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: TZ
+              value: "Europe/Paris"
+            - name: Z2M_ONBOARD_NO_SERVER
+              value: "1"
+            - name: ZIGBEE2MQTT_CONFIG_ADVANCED_CHANNEL
+              value: "15"
+            - name: ZIGBEE2MQTT_CONFIG_ADVANCED_TRANSMIT_POWER
+              value: "20"
+            - name: ZIGBEE2MQTT_CONFIG_FRONTEND_ENABLED
+              value: "true"
+            - name: ZIGBEE2MQTT_CONFIG_FRONTEND_PACKAGE
+              value: "zigbee2mqtt-windfront"
+            - name: ZIGBEE2MQTT_CONFIG_FRONTEND_PORT
+              value: "8080"
+            - name: ZIGBEE2MQTT_CONFIG_HOMEASSISTANT_DISCOVERY_TOPIC
+              value: "homeassistant"
+            - name: ZIGBEE2MQTT_CONFIG_HOMEASSISTANT_ENABLED
+              value: "true"
+            - name: ZIGBEE2MQTT_CONFIG_HOMEASSISTANT_STATUS_TOPIC
+              value: "homeassistant/status"
+            - name: ZIGBEE2MQTT_CONFIG_MQTT_CA
+              value: "/mqtt/ca.crt"
+            - name: ZIGBEE2MQTT_CONFIG_MQTT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: password
+                  name: mqtt
+            - name: ZIGBEE2MQTT_CONFIG_MQTT_SERVER
+              valueFrom:
+                secretKeyRef:
+                  key: url
+                  name: mqtt
+            - name: ZIGBEE2MQTT_CONFIG_MQTT_USER
+              valueFrom:
+                secretKeyRef:
+                  key: username
+                  name: mqtt
+            - name: ZIGBEE2MQTT_CONFIG_SERIAL_ADAPTER
+              value: "ember"
+            - name: ZIGBEE2MQTT_CONFIG_SERIAL_BAUDRATE
+              value: "115200"
+            - name: ZIGBEE2MQTT_CONFIG_SERIAL_PORT
+              value: "tcp://192.168.1.28:6638"
+          volumeMounts:
+            - mountPath: /app/data
+              name: data
+            - mountPath: /mqtt
+              name: mqtt
+              readOnly: true
+            - mountPath: /tmp
+              name: tmp
+          resources:
+            limits:
+              cpu: 500m
+              memory: 512Mi
+            requests:
+              cpu: 50m
+              memory: 192Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          startupProbe:
+            failureThreshold: 60
+            periodSeconds: 5
+            tcpSocket:
+              port: http
+            timeoutSeconds: 3
+          livenessProbe:
+            failureThreshold: 3
+            periodSeconds: 20
+            tcpSocket:
+              port: http
+            timeoutSeconds: 5
+          readinessProbe:
+            failureThreshold: 3
+            periodSeconds: 10
+            tcpSocket:
+              port: http
+            timeoutSeconds: 5
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: zigbee2mqtt-data
+        - name: mqtt
+          secret:
+            items:
+              - key: ca.crt
+                path: ca.crt
+            secretName: mqtt
+        - emptyDir:
+            sizeLimit: 64Mi
+          name: tmp
