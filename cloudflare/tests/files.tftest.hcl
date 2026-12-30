@@ -142,6 +142,7 @@ run "it_names_each_mistake_of_the_types" {
       "projects/shop/resources/mail.yaml: queue has no size to choose.",
       "site: two types have this name.",
       "types/resources/database.yaml: platform.yaml has no place moon.",
+      "types/components/robot-arm.yaml: Terraform makes worker on cloudflare, and no other thing.",
       "types/components/site.yaml: Terraform makes worker on cloudflare, and no pages.",
       "types/resources/cache.yaml: Terraform makes artifacts, basin, d1, kv, queues, r2 on cloudflare, and no other thing.",
       "types/resources/vault.yaml: it is not offered at its keeper, home.",
@@ -168,8 +169,7 @@ run "it_names_each_mistake_of_the_releases" {
       "projects/shop/releases/gone.yaml: shop has no component gone.",
       "projects/shop/releases/far.yaml: far runs on elsewhere, which runs no image, so its version comes from its deployment.",
       "projects/shop/releases/site.yaml: site runs on cloudflare, which runs no image, so its version comes from its deployment.",
-      "projects/shop/releases/notes.yaml: it runs images.example.com/lea/notes, but projects/shop/components/notes.yaml says images.example.com/lea/notes:1.0.0. Only the release has a version.",
-      "projects/shop/releases/other.yaml: it runs images.example.com/mia/other, but projects/shop/components/other.yaml says images.example.com/lea/other. Only the release has a version.",
+      "projects/shop/releases/other.yaml: it runs images.example.com/mia/other, but projects/shop/components/other.yaml says images.example.com/lea/other.",
     ]
     error_message = "The mistakes are:\n${join("\n", local.mistakes)}"
   }

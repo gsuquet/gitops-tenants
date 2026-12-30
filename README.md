@@ -123,6 +123,7 @@ The people who run the platform own the types. Each type is one file that says w
 provides it. It holds plain data and no template:
 
 ```yaml
+apiVersion: platform.gsuquet.com/v1alpha1
 kind: ResourceType
 metadata:
   name: database
@@ -150,8 +151,8 @@ a place, add the place to its file. On Cloudflare, `makes` names what Terraform 
 a resource one of [this list](#storage-on-cloudflare).
 
 While something of a type is at a place, even retired, the type keeps that place and what it `makes` there. The check
-refuses anything else: Terraform would have to delete the thing, so it would stop, with every other change. To have new storage kept elsewhere, name that place
-as `keeper` in the type.
+refuses anything else: Terraform would have to delete the thing, so it would stop, with every other change. To have new storage
+kept elsewhere, name that place as `keeper` in the type.
 
 ### Releases
 
@@ -159,6 +160,7 @@ A release says which version of a component runs on a cluster, so that going bac
 cluster reads it yet: for now, the check only holds it against its component.
 
 ```yaml
+apiVersion: platform.gsuquet.com/v1alpha1
 kind: Release
 metadata:
   name: blog
@@ -166,8 +168,8 @@ spec:
   image: ghcr.io/sam/blog:1.4.0@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 ```
 
-It has the name of a component of its project. A component made from a ready-made image then gives that image without a
-version. A component on Cloudflare has no release: its version is the last one that its repository deployed.
+It has the name of a component of its project. When the component is a ready-made image, both
+name the same one, and the version is that of the release. A component on Cloudflare has no release: its version is the last one that its repository deployed.
 
 ### Storage on Cloudflare
 

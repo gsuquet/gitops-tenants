@@ -31,9 +31,9 @@ locals {
       name    = local.file_name[path]
       answers = try(local.files[path].spec.answers, false)
       sized   = can(local.files[path].spec.settings.gigabytes)
-      places  = try({ for place, offer in local.files[path].spec.places : place => try(offer.makes, "") }, {})
-      speaks  = try({ for place, offer in local.files[path].spec.places : place => try(offer.speaks, null) }, {})
-      keeper  = try(local.files[path].spec.keeper, null)
+      places  = try({ for place, offer in local.files[path].spec.places : place => try(coalesce(tostring(offer.makes)), "") }, {})
+      speaks  = try({ for place, offer in local.files[path].spec.places : place => try(tostring(offer.speaks), null) }, {})
+      keeper  = try(tostring(local.files[path].spec.keeper), null)
     }
   }
 
@@ -42,15 +42,15 @@ locals {
       name      = local.file_name[path]
       project   = split("/", path)[1]
       runs      = try(local.files[path].spec.runs, "")
-      type      = try(local.files[path].spec.type, "")
+      type      = try(coalesce(tostring(local.files[path].spec.type)), "")
       to        = try(local.files[path].spec.to, "")
       open_to   = try(local.files[path].spec.openTo, "nobody")
       retired   = try(local.files[path].spec.retired, null)
       uses      = try(tolist(local.files[path].spec.uses), [])
       sized     = can(local.files[path].spec.gigabytes)
-      image     = try(local.files[path].spec.image, null)
+      image     = try(tostring(local.files[path].spec.image), null)
       reach     = try(local.files[path].spec.provider.cloudflare.hyperdrive, null)
-      type_file = "types/${split("/", path)[2]}/${try(local.files[path].spec.type, "")}.yaml"
+      type_file = "types/${split("/", path)[2]}/${try(coalesce(tostring(local.files[path].spec.type)), "")}.yaml"
     }
   }
 
@@ -75,6 +75,7 @@ locals {
     for path in setintersection(keys(local.parts), local.folders.releases) : path => merge(local.parts[path], {
       component = "projects/${local.parts[path].project}/components/${local.parts[path].name}.yaml"
       name_only = try(regex("^(.+):[^:/@]+@[^@]+$", local.parts[path].image)[0], null)
+      named     = try(replace(local.parts["projects/${local.parts[path].project}/components/${local.parts[path].name}.yaml"].image, "/(:[^:/@]+)?(@.+)?$/", ""), null)
     })
   }
 
