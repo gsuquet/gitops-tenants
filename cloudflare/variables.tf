@@ -10,3 +10,9 @@ variable "folder" {
   default     = ".."
   nullable    = false
 }
+
+variable "access_policies" {
+  description = "Identifiers of the shared Access policies, from the output zero_trust_access_policy_ids of infra"
+  type        = map(string)
+  nullable    = false
+}

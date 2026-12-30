@@ -89,8 +89,8 @@ find clusters -mindepth 3 -maxdepth 3 -type d
 
     The files in [`schemas/`](schemas/) say which fields each file can have. A component that runs on Cloudflare has a
     Worker of the same name, and one named `<component>-previews`. A resource of the type `database` that runs there is
-    a D1 database of the same name. Terraform makes no other type there yet, and takes over each of them, and each
-    address, if it exists already. An endpoint open to `projects` gets no address there, because Workers call each other without one.
+    a D1 database of the same name. Terraform makes no other type there yet. An endpoint open to
+    `projects` gets no address there, because Workers call each other without one.
     [One file for each thing](https://github.com/gsuquet/atrium/blob/main/docs/decisions/0005-one-file-for-each-thing.md)
     explains the format.
 
@@ -102,14 +102,16 @@ find clusters -mindepth 3 -maxdepth 3 -type d
 
 ### Put a component online on Cloudflare
 
-1. Merge its files. The job `cloudflare` makes its Workers, databases and sign-in. The address waits for the code.
+1. Merge its files. The job `cloudflare` makes its Workers, databases, sign-in and address.
 2. Deploy the component from its own repository. Its settings, secrets and bindings stay with that deployment.
-3. The address opens at the next run of the job: each hour, at the next merge, or when you start it by hand. Its summary
-   shows what still waits, the identifiers of the databases, and the audience tag of each sign-in.
+
+If Cloudflare refuses the address because the Worker has no code yet, the job fails for that address alone. Start it again
+after the first deployment. The summary of the job shows the identifiers of the databases, and the audience tag of each
+sign-in.
 
 If the deployment looks at the component afterwards, it needs a pass for the sign-in. Add the component to
-`checked_deployments` in `accounts/cloudflare` of infra. The job then lets the policy `deployment-<component>` through
-the sign-in of that component.
+`checked_deployments` in `accounts/cloudflare` of infra, apply it, and add the identifier of the policy
+`deployment-<component>` to [`cloudflare/policies.auto.tfvars.json`](cloudflare/policies.auto.tfvars.json).
 
 ### Remove a component
 
@@ -117,9 +119,10 @@ Nothing here can delete a Worker or a database, so a component goes in three ste
 
 1. Stop its deployments and previews in its own repository: a later one would make the Worker again, without a sign-in.
    Then mark it as `retired`, with the day until which it is kept. Its addresses close and nobody can sign in to it.
-2. After that day, delete its Worker and the one of its previews, or its database, on Cloudflare.
-3. Delete its file, and those of its endpoints, in one pull request. For a resource, take its name
-   out of `uses` too. The check refuses this before that day.
+2. After that day, delete its file, and those of its endpoints, in one pull request. For a resource, take its name out of
+   `uses` too. The check refuses this before that day.
+3. The job `cloudflare` now fails, and changes nothing, until you delete the Worker and the one of its previews, or the
+   database, on Cloudflare. Then start it again.
 
 ### Troubleshoot gitops-tenants
 
@@ -127,8 +130,9 @@ Nothing here can delete a Worker or a database, so a component goes in three ste
 |---|---|
 | The check `projects` names a file | Correct what it says. A mistake in one file would stop the changes on Cloudflare for every project. |
 | Terraform cannot destroy a Worker or a database | A component or a resource lost its file, or moved to another place, while it was still on Cloudflare. Bring the file back, or follow [Remove a component](#remove-a-component). |
-| Somebody deleted a Worker that is still wanted | Start the job `cloudflare` until it passes, and deploy the component only then: the new Worker has no sign-in before that. |
-| The Terraform state is lost | The bucket keeps no older copy. Set `CLOUDFLARE_CHANGES` to `false`, and import each sign-in before the next run, which would make it a second time. Never delete the sign-in of an open address before that of its Worker: its visitors would be asked to sign in. |
+| Somebody deleted a Worker that is still wanted | Start the job `cloudflare`, and deploy the component only once it passes: the new Worker has no sign-in before that. |
+| The Terraform state is lost | The bucket keeps no older copy. Set `CLOUDFLARE_CHANGES` to `false`, and write an `import` block for everything that exists before the next run. |
+| infra made a shared policy again | Its identifier is new. Copy it from the output `zero_trust_access_policy_ids` of `accounts/cloudflare` to [`cloudflare/policies.auto.tfvars.json`](cloudflare/policies.auto.tfvars.json). |
 | A file is not synced | Name it `*.yaml`: the Application includes only that pattern. |
 | The sync refuses a resource | Use a kind the AppProject allows, and leave `metadata.namespace` out or set it to the project namespace. |
 | A pod is rejected for its limits | Set explicit limits on a container whose requests exceed the LimitRange defaults (200m CPU, 256Mi memory, 2Gi ephemeral storage). |

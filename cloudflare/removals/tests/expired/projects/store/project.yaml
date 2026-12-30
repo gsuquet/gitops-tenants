@@ -1,8 +1,0 @@
-apiVersion: platform.gsuquet.com/v1alpha1
-kind: Project
-metadata:
-  name: store
-spec:
-  owner: lea
-  privacy: public
-  runs: cloudflare

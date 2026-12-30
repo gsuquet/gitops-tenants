@@ -60,8 +60,6 @@ jobs:
           terraform -chdir=cloudflare init -no-color -lockfile=readonly
           terraform -chdir=cloudflare plan -no-color -out="$RUNNER_TEMP/plan"
           terraform -chdir=cloudflare apply -no-color "$RUNNER_TEMP/plan"
-          waits="$(terraform -chdir=cloudflare output -json waits)"
-          echo "::notice title=cloudflare::{\"failed\":[],\"waits\":$waits}"
           terraform -chdir=cloudflare output -no-color > "$RUNNER_TEMP/made.txt"
           { printf '```text\n'; cat "$RUNNER_TEMP/made.txt"; printf '```\n'; } >> "$GITHUB_STEP_SUMMARY"
 

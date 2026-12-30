@@ -1,8 +1,0 @@
-apiVersion: platform.gsuquet.com/v1alpha1
-kind: Component
-metadata:
-  name: album
-spec:
-  type: web-app
-  repository: github.com/example/album
-  runs: cloudflare

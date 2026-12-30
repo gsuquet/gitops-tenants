@@ -1,8 +1,0 @@
-apiVersion: platform.gsuquet.com/v1alpha1
-kind: Component
-metadata:
-  name: half
-spec:
-  type: web-app
-  repository: github.com/example/half
-  runs: cloudflare
