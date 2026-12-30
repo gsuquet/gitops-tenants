@@ -7,3 +7,7 @@ spec:
   hint: For a test.
   order: 1
   answers: true
+  places:
+    cloudflare:
+      cost: 0
+      makes: pages

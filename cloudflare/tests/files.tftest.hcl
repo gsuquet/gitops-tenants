@@ -116,8 +116,9 @@ run "it_names_each_mistake_of_the_storage" {
   assert {
     condition = local.mistakes == [
       "projects/shop/resources/ab.yaml: its name needs 3 characters at least.",
-      "projects/shop/resources/mail.yaml: only a database that runs elsewhere can have hyperdrive.",
-      "projects/shop/resources/near.yaml: only a database that runs elsewhere can have hyperdrive.",
+      "projects/shop/resources/ev.yaml: its name needs 3 characters at least.",
+      "projects/shop/resources/mail.yaml: only the type database can have hyperdrive, and only elsewhere.",
+      "projects/shop/resources/near.yaml: only the type database can have hyperdrive, and only elsewhere.",
       "projects/house/resources/diary.yaml: house stays at home, so Cloudflare cannot reach it.",
     ]
     error_message = "The mistakes are:\n${join("\n", local.mistakes)}"
@@ -141,7 +142,11 @@ run "it_names_each_mistake_of_the_types" {
       "projects/shop/resources/mail.yaml: queue has no size to choose.",
       "site: two types have this name.",
       "types/resources/database.yaml: platform.yaml has no place moon.",
+      "types/components/site.yaml: Terraform makes worker on cloudflare, and no pages.",
       "types/resources/cache.yaml: Terraform makes artifacts, basin, d1, kv, queues, r2 on cloudflare, and no other thing.",
+      "types/resources/vault.yaml: it is not offered at its keeper, home.",
+      "types/resources/vault.yaml: every place has to say what it speaks, or none.",
+      "types/resources/ledger.yaml: it writes what it speaks in two ways.",
     ]
     error_message = "The mistakes are:\n${join("\n", local.mistakes)}"
   }
@@ -158,7 +163,10 @@ run "it_names_each_mistake_of_the_releases" {
 
   assert {
     condition = local.mistakes == [
+      "projects/shop/components/far.yaml: elsewhere offers no web-app.",
+      "projects/shop/releases/loose.yaml: its image needs a version and a digest.",
       "projects/shop/releases/gone.yaml: shop has no component gone.",
+      "projects/shop/releases/far.yaml: far runs on elsewhere, which runs no image, so its version comes from its deployment.",
       "projects/shop/releases/site.yaml: site runs on cloudflare, which runs no image, so its version comes from its deployment.",
       "projects/shop/releases/notes.yaml: it runs images.example.com/lea/notes, but projects/shop/components/notes.yaml says images.example.com/lea/notes:1.0.0. Only the release has a version.",
       "projects/shop/releases/other.yaml: it runs images.example.com/mia/other, but projects/shop/components/other.yaml says images.example.com/lea/other. Only the release has a version.",

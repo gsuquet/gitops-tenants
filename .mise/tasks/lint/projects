@@ -82,7 +82,7 @@ for old in "$before"/projects/*/{components,resources}/*.yaml; do
     made="$(made_of "$before" "$path" "$folder" "$was")"
     makes="$(made_of "$PWD" "${same[0]}" "$folder" "$was")"
     [ -z "$made" ] || [ "$made" = "$makes" ] || {
-      log_error "$path: $was made it as $made, and its type now says ${makes:-nothing}. Bring that back in types/$folder/."
+      log_error "$path: $was made it as $made. Its type was $(read_file "$old" '.type // ""'), and is now $(read_file "$PWD/${same[0]}" '.type // ""'), which makes ${makes:-nothing} there. Correct the type of this file, or the file of the type."
       failures=$((failures + 1))
     }
     reached='.provider.cloudflare | has("hyperdrive")?'

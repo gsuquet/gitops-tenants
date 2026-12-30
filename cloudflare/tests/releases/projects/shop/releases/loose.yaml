@@ -1,0 +1,6 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Release
+metadata:
+  name: loose
+spec:
+  image: images.example.com/lea/loose:1.0.0

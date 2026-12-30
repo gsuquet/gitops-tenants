@@ -18,7 +18,6 @@ spec:
       previews: true
     elsewhere:
       name: Elsewhere
-      images: true
     home:
       name: At home
       home: true

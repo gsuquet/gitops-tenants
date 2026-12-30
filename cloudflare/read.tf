@@ -32,6 +32,8 @@ locals {
       answers = try(local.files[path].spec.answers, false)
       sized   = can(local.files[path].spec.settings.gigabytes)
       places  = try({ for place, offer in local.files[path].spec.places : place => try(offer.makes, "") }, {})
+      speaks  = try({ for place, offer in local.files[path].spec.places : place => try(offer.speaks, null) }, {})
+      keeper  = try(local.files[path].spec.keeper, null)
     }
   }
 

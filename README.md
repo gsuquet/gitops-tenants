@@ -149,8 +149,8 @@ spec:
 a place, add the place to its file. On Cloudflare, `makes` names what Terraform makes: `worker` for a component, and for
 a resource one of [this list](#storage-on-cloudflare).
 
-While something of a type is at a place, even retired, the type keeps that place and what it `makes` there. Without them,
-Terraform would delete the thing, so the check refuses the change. To have new storage kept elsewhere, name that place
+While something of a type is at a place, even retired, the type keeps that place and what it `makes` there. The check
+refuses anything else: Terraform would have to delete the thing, so it would stop, with every other change. To have new storage kept elsewhere, name that place
 as `keeper` in the type.
 
 ### Releases
@@ -222,7 +222,7 @@ Nothing here can delete a Worker, or storage that holds data, so a component goe
 
 1. Stop its deployments and previews in its own repository: a later one would make the Worker again, without a sign-in.
    Then mark it as `retired`, with the day until which it is kept. Its addresses close and nobody can sign in to it.
-2. After that day, delete its file, and those of its endpoints, in one pull request. For a resource, take its name out of
+2. After that day, delete its file, its release and those of its endpoints, in one pull request. For a resource, take its name out of
    `uses` too. The check refuses this before that day.
 3. The job `cloudflare` now fails, and changes nothing, until you delete the Worker and the one of its previews, or the
    storage, on Cloudflare. Then start it again. For `analytics`, delete the pipeline, the sink, the stream, the catalog

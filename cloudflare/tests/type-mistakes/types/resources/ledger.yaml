@@ -1,0 +1,17 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: ResourceType
+metadata:
+  name: ledger
+spec:
+  name: Ledger
+  hint: For a test.
+  order: 7
+  suffix: ledge
+  keeper: home
+  places:
+    elsewhere:
+      cost: 0
+      speaks: SQLite
+    home:
+      cost: 0
+      speaks: sqlite

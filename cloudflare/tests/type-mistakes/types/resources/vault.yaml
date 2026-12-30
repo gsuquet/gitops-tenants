@@ -1,0 +1,17 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: ResourceType
+metadata:
+  name: vault
+spec:
+  name: Vault
+  hint: For a test.
+  order: 6
+  suffix: vault
+  keeper: home
+  places:
+    elsewhere:
+      cost: 0
+      speaks: KV
+    cloudflare:
+      cost: 0
+      makes: kv
