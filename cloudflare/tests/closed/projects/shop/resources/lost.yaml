@@ -1,0 +1,11 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Resource
+metadata:
+  name: lost
+spec:
+  type: database
+  runs: cloudflare
+  retired:
+    since: 2026-01-01
+    until: 2026-01-31
+    by: lea

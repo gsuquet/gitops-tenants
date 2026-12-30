@@ -1,6 +1,11 @@
 output "workers" {
-  description = "Names of all Workers"
-  value       = toset([for worker in data.cloudflare_workers.all.result : worker.name])
+  description = "Identifiers of all Workers, keyed by name"
+  value       = { for worker in data.cloudflare_workers.all.result : worker.name => worker.id }
+}
+
+output "addresses" {
+  description = "Identifiers of the addresses that lead to a Worker, keyed by address"
+  value       = { for address in data.cloudflare_workers_custom_domains.all.result : address.hostname => address.id }
 }
 
 output "deployed" {
@@ -16,4 +21,9 @@ output "zones" {
 output "policies" {
   description = "Identifiers of the reusable Access policies, keyed by name"
   value       = { for policy in data.cloudflare_zero_trust_access_policies.all.result : policy.name => policy.id }
+}
+
+output "databases" {
+  description = "Identifiers of all D1 databases, keyed by name"
+  value       = { for database in data.cloudflare_d1_databases.all.result : database.name => database.uuid }
 }

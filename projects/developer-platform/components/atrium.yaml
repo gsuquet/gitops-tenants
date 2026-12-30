@@ -6,3 +6,6 @@ spec:
   type: web-app
   repository: github.com/gsuquet/atrium
   runs: cloudflare
+  uses:
+    - atrium-index
+    - atrium-passkeys

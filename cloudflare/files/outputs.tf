@@ -19,6 +19,18 @@ output "components" {
   }
 }
 
+output "resources" {
+  description = "Resources, keyed by name"
+  value = {
+    for name, paths in { for path in setintersection(keys(local.runs), local.folders.resources) : local.file_name[path] => path... } : name => {
+      type    = local.runs[paths[0]].type
+      runs    = local.runs[paths[0]].runs
+      retired = local.runs[paths[0]].is_retired
+      until   = local.runs[paths[0]].until
+    }
+  }
+}
+
 output "endpoints" {
   description = "Addresses of the platform, keyed by name"
   value = {

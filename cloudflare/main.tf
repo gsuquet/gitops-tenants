@@ -25,8 +25,17 @@ locals {
   today = tonumber(formatdate("YYYYMMDD", plantimestamp()))
   workers = {
     for name, component in merge(local.previews, local.components) : name => component
-    if contains(module.found.workers, name) || try(tonumber(replace(component.until, "-", "")) >= local.today, true)
+    if contains(keys(module.found.workers), name) || try(tonumber(replace(component.until, "-", "")) >= local.today, true)
   }
+
+  resources = { for name, resource in module.files.resources : name => resource if resource.runs == local.place }
+  databases = {
+    for name, resource in local.resources : name => resource
+    if resource.type == "database" && (contains(keys(module.found.databases), name) || try(tonumber(replace(resource.until, "-", "")) >= local.today, true))
+  }
+  not_made = [for name, resource in local.resources : name if resource.type != "database"]
+
+  deployment_policy = { for name in keys(local.components) : name => try([module.found.policies["deployment-${name}"]], []) }
 
   open = {
     for address, endpoint in module.files.endpoints : address => endpoint
@@ -41,6 +50,10 @@ resource "terraform_data" "files" {
       condition     = length(module.files.mistakes) == 0
       error_message = join("\n", module.files.mistakes)
     }
+    precondition {
+      condition     = length(local.not_made) == 0
+      error_message = "On Cloudflare, this makes databases only, and not ${join(", ", local.not_made)}."
+    }
   }
 }
 
@@ -49,11 +62,26 @@ resource "cloudflare_worker" "component" {
 
   account_id = var.account_id
   name       = each.key
-  subdomain  = { enabled = false, previews_enabled = false }
+  subdomain  = { enabled = false, previews_enabled = contains(keys(local.previews), each.key) }
 
   lifecycle {
     prevent_destroy = true
     ignore_changes  = [logpush, observability, previews_base_config, subdomain, tags, tail_consumers]
+  }
+
+  depends_on = [terraform_data.files]
+}
+
+resource "cloudflare_d1_database" "resource" {
+  for_each = local.databases
+
+  account_id            = var.account_id
+  name                  = each.key
+  primary_location_hint = "weur"
+
+  lifecycle {
+    prevent_destroy = true
+    ignore_changes  = [primary_location_hint, read_replication]
   }
 
   depends_on = [terraform_data.files]
@@ -73,7 +101,10 @@ resource "cloudflare_zero_trust_access_application" "worker" {
   name                 = "worker ${each.key}"
   app_launcher_visible = false
   destinations         = [{ type = "worker", worker_id = cloudflare_worker.component[each.key].id }]
-  policies             = each.value.retired ? [] : [{ id = module.found.policies[local.policies.platform], precedence = 1 }]
+  policies = [
+    for index, id in each.value.retired ? [] : concat([module.found.policies[local.policies.platform]], try(local.deployment_policy[each.key], [])) :
+    { id = id, precedence = index + 1 }
+  ]
 
   depends_on = [cloudflare_zero_trust_access_application.address]
 }
@@ -86,9 +117,13 @@ resource "cloudflare_zero_trust_access_application" "address" {
   name                 = each.key
   app_launcher_visible = false
   destinations         = [{ type = "public", uri = each.key }]
-  policies             = [{ id = module.found.policies[local.policies[each.value.open_to]], precedence = 1 }]
+  policies = [
+    for index, id in concat([module.found.policies[local.policies[each.value.open_to]]], each.value.open_to == "internet" ? [] : local.deployment_policy[each.value.to]) :
+    { id = id, precedence = index + 1 }
+  ]
 
   lifecycle {
+    ignore_changes       = [oauth_configuration, session_duration]
     replace_triggered_by = [terraform_data.leads_to[each.key]]
   }
 

@@ -9,8 +9,8 @@ folder `clusters/<cluster>/<tenant>/<project>/` holds the manifests of one tenan
 syncs its `*.yaml` files into the namespace `<tenant>-<project>`, so a merge to `main` is a deployment.
 
 `platform.yaml`, `people/` and `projects/` describe the platform and its projects. They say what is wanted, and no
-tool's settings. The Terraform in [`cloudflare/`](cloudflare/) reads them to make the Workers, the addresses and the
-sign-in on Cloudflare. The code of a component comes from its own repository. You can write these files by hand, or with
+tool's settings. The Terraform in [`cloudflare/`](cloudflare/) reads them to make the Workers, the databases, the
+addresses and the sign-in on Cloudflare. The code of a component comes from its own repository. You can write these files by hand, or with
 [`gsuquet/atrium`](https://github.com/gsuquet/atrium): the platform works without it. No cluster reads them, and Argo CD
 only follows `clusters/`.
 
@@ -83,7 +83,8 @@ find clusters -mindepth 3 -maxdepth 3 -type d
     ```
 
     The files in [`schemas/`](schemas/) say which fields each file can have. A component that runs on Cloudflare has a
-    Worker of the same name, and one named `<component>-previews`. An endpoint
+    Worker of the same name, and one named `<component>-previews`. A resource of the type `database` that runs there is a
+D1 database of the same name; Terraform makes no other type there yet. An endpoint
     open to `projects` gets no address there, because Workers call each other without one.
     [One file for each thing](https://github.com/gsuquet/atrium/blob/main/docs/decisions/0005-one-file-for-each-thing.md)
     explains the format.
@@ -94,12 +95,23 @@ find clusters -mindepth 3 -maxdepth 3 -type d
 2. Squash merge once the checks pass. Argo CD syncs the folder from `main`, prunes the objects whose files were
    removed and reverts changes made by hand in the cluster.
 
+### Put a component online on Cloudflare
+
+1. Merge its files. The job `cloudflare` makes its Workers, databases and sign-in. The address waits for the code.
+2. Deploy the component from its own repository. Its settings, secrets and bindings stay with that deployment.
+3. The address opens at the next run of the job: each hour, at the next merge, or when you start it by hand. Its summary
+   shows what still waits, the identifiers of the databases, and the audience tag of each sign-in.
+
+If the deployment looks at the component afterwards, it needs a pass for the sign-in. Add the component to
+`checked_deployments` in `accounts/cloudflare` of infra. The job then lets the policy `deployment-<component>` through
+the sign-in of that component.
+
 ### Remove a component
 
-Nothing here can delete a Worker, so a component goes in three steps:
+Nothing here can delete a Worker or a database, so a component goes in three steps, and a resource too:
 
 1. Mark it as `retired`, with the day until which it is kept. Its addresses close and nobody can sign in to it.
-2. After that day, delete its Worker and the one of its previews on Cloudflare.
+2. After that day, delete its Worker and the one of its previews, or its database, on Cloudflare.
 3. Delete its file, and those of its endpoints, in one pull request. The check refuses this before that day.
 
 ### Troubleshoot gitops-tenants
@@ -107,7 +119,7 @@ Nothing here can delete a Worker, so a component goes in three steps:
 | Issue | Solution |
 |---|---|
 | The check `projects` names a file | Correct what it says. A mistake in one file would stop the changes on Cloudflare for every project. |
-| Terraform cannot destroy a Worker | A component lost its file, or moved to another place, while its Worker was there. Bring the file back, or follow [Remove a component](#remove-a-component). |
+| Terraform cannot destroy a Worker or a database | A component or a resource lost its file, or moved to another place, while it was still on Cloudflare. Bring the file back, or follow [Remove a component](#remove-a-component). |
 | A file is not synced | Name it `*.yaml`: the Application includes only that pattern. |
 | The sync refuses a resource | Use a kind the AppProject allows, and leave `metadata.namespace` out or set it to the project namespace. |
 | A pod is rejected for its limits | Set explicit limits on a container whose requests exceed the LimitRange defaults (200m CPU, 256Mi memory, 2Gi ephemeral storage). |
@@ -120,13 +132,15 @@ Nothing here can delete a Worker, so a component goes in three steps:
 title, secrets and typos always, and the workflow, shell, YAML, JSON, TOML, Renovate and mise lockfile checks when
 their files change. Its check `projects` holds the project files against `schemas/`, refuses a change that loses a
 component or a resource, and tests the Terraform with example files, without a key.
-[`cloudflare.yml`](.github/workflows/cloudflare.yml), started by hand, shows what the files would change on Cloudflare,
-and changes nothing. It needs the environment `cloudflare`, limited to `main`, with these secrets:
+[`cloudflare.yml`](.github/workflows/cloudflare.yml) brings Cloudflare to what the files on `main` ask for: after each
+merge, each hour, and when you start it by hand. It does so only while the repository variable `CLOUDFLARE_CHANGES` is
+`true`. Without it, a start by hand shows the plan and changes nothing. The job needs the environment `cloudflare`,
+limited to `main`, with these secrets:
 
 | Secret | Value |
 |---|---|
 | `CLOUDFLARE_ACCOUNT_ID` | The identifier of the account |
-| `CLOUDFLARE_API_TOKEN` | A token that reads Workers, Access applications and policies, and the zones |
+| `CLOUDFLARE_API_TOKEN` | An account token with `Workers Scripts: Edit`, `D1: Edit`, `Access: Apps and Policies: Edit` and `Zone: Read` |
 | `STATE_ACCESS_KEY_ID`, `STATE_SECRET_ACCESS_KEY`, `STATE_ENDPOINT_URL` | The S3 credentials of the bucket `terraform-state-tenants`, from the outputs of `accounts/cloudflare` in infra |
 
 Every check is a mise task of [`.mise/tasks/`](.mise/tasks/), with the tools pinned in

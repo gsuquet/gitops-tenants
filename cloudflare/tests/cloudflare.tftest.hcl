@@ -3,10 +3,12 @@ mock_provider "cloudflare" {}
 override_module {
   target = module.found
   outputs = {
-    workers  = ["admin", "admin-previews", "site", "site-previews"]
-    deployed = ["site"]
-    zones    = { "example.com" = "zone" }
-    policies = { internet-open = "everyone", household-standard = "people", owner-sensitive = "owner" }
+    databases = { orders = "5" }
+    addresses = {}
+    workers   = { admin = "1", admin-previews = "2", site = "3", site-previews = "4" }
+    deployed  = ["site"]
+    zones     = { "example.com" = "zone" }
+    policies  = { internet-open = "everyone", household-standard = "people", owner-sensitive = "owner", deployment-admin = "check" }
   }
 }
 
@@ -25,13 +27,13 @@ run "it_opens_what_the_files_open" {
   }
 
   assert {
-    condition     = alltrue([for name, door in cloudflare_zero_trust_access_application.worker : [for destination in door.destinations : "${destination.type} ${destination.worker_id}"] == ["worker ${cloudflare_worker.component[name].id}"] && [for policy in door.policies : policy.id] == ["owner"]])
-    error_message = "Only the owner may pass the sign-in of a Worker."
+    condition     = alltrue([for name, door in cloudflare_zero_trust_access_application.worker : [for destination in door.destinations : "${destination.type} ${destination.worker_id}"] == ["worker ${cloudflare_worker.component[name].id}"] && join(" ", door.policies[*].id) == (name == "admin" ? "owner check" : "owner")])
+    error_message = "Only the owner may pass the sign-in of a Worker, and the check of its deployment if it has one."
   }
 
   assert {
-    condition = { for address, door in cloudflare_zero_trust_access_application.address : address => "${door.destinations[0].uri} ${door.policies[0].id}" } == {
-      "admin.example.com" = "admin.example.com owner"
+    condition = { for address, door in cloudflare_zero_trust_access_application.address : address => "${door.destinations[0].uri} ${join(" ", door.policies[*].id)}" } == {
+      "admin.example.com" = "admin.example.com owner check"
       "example.com"       = "example.com everyone"
       "team.example.com"  = "team.example.com people"
     }
@@ -44,13 +46,18 @@ run "it_opens_what_the_files_open" {
   }
 
   assert {
-    condition     = alltrue([for worker in cloudflare_worker.component : !worker.subdomain.enabled && !worker.subdomain.previews_enabled])
-    error_message = "A new Worker must have no address of its own."
+    condition     = alltrue([for worker in cloudflare_worker.component : !worker.subdomain.enabled]) && join(" ", [for name, worker in cloudflare_worker.component : name if worker.subdomain.previews_enabled]) == "admin-previews site-previews"
+    error_message = "A new Worker must have no address of its own, and one for previews an address for each preview."
   }
 
   assert {
     condition     = output.waits == tolist(["admin.example.com"])
     error_message = "An address must wait while its component has no code."
+  }
+
+  assert {
+    condition     = keys(output.databases) == ["orders"]
+    error_message = "A database on Cloudflare must be made."
   }
 }
 
@@ -78,6 +85,21 @@ run "it_closes_what_the_files_close" {
     condition     = length(cloudflare_zero_trust_access_application.worker["admin"].policies) == 0 && length(cloudflare_zero_trust_access_application.worker["admin-previews"].policies) == 0
     error_message = "Nobody may pass the sign-in of a retired component."
   }
+
+  assert {
+    condition     = keys(cloudflare_d1_database.resource) == ["orders"]
+    error_message = "A retired database must stay, unless its last day is over and it is gone."
+  }
+}
+
+run "it_refuses_what_it_does_not_make" {
+  command = plan
+
+  variables {
+    folder = "tests/not-made"
+  }
+
+  expect_failures = [terraform_data.files]
 }
 
 run "it_changes_nothing_when_a_file_has_a_mistake" {
@@ -100,10 +122,12 @@ run "it_replaces_an_address_that_moves_to_another_component" {
   override_module {
     target = module.found
     outputs = {
-      workers  = ["admin", "admin-previews", "site", "site-previews"]
-      deployed = ["admin", "site"]
-      zones    = { "example.com" = "zone" }
-      policies = { internet-open = "everyone", household-standard = "people", owner-sensitive = "owner" }
+      databases = { orders = "5" }
+      addresses = {}
+      workers   = { admin = "1", admin-previews = "2", site = "3", site-previews = "4" }
+      deployed  = ["admin", "site"]
+      zones     = { "example.com" = "zone" }
+      policies  = { internet-open = "everyone", household-standard = "people", owner-sensitive = "owner", deployment-admin = "check" }
     }
   }
 
@@ -128,10 +152,12 @@ run "an_address_waits_for_the_zone_of_its_domain" {
   override_module {
     target = module.found
     outputs = {
-      workers  = ["admin", "admin-previews", "site", "site-previews"]
-      deployed = ["admin", "site"]
-      zones    = {}
-      policies = { internet-open = "everyone", household-standard = "people", owner-sensitive = "owner" }
+      databases = { orders = "5" }
+      addresses = {}
+      workers   = { admin = "1", admin-previews = "2", site = "3", site-previews = "4" }
+      deployed  = ["admin", "site"]
+      zones     = {}
+      policies  = { internet-open = "everyone", household-standard = "people", owner-sensitive = "owner", deployment-admin = "check" }
     }
   }
 

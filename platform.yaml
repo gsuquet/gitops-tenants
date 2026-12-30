@@ -5,8 +5,6 @@ metadata:
 spec:
   domains:
     - gsuquet.com
-  reserved:
-    - atrium.gsuquet.com
   first: cheapest
   limits:
     projects: 5
@@ -20,3 +18,8 @@ spec:
       previews: true
       offers:
         web-app: 0
+        database:
+          cost: 0
+          largest: 0.5
+          speaks: SQLite
+          backups: true

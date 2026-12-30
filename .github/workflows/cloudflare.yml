@@ -2,6 +2,11 @@
 name: cloudflare
 
 on:
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions: {}
@@ -19,18 +24,65 @@ defaults:
     shell: bash
 
 jobs:
+  cloudflare:
+    name: cloudflare
+    if: vars.CLOUDFLARE_CHANGES == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: cloudflare
+    permissions:
+      contents: read
+    env:
+      AWS_ENDPOINT_URL_S3: ${{ secrets.STATE_ENDPOINT_URL }}
+      TF_IN_AUTOMATION: "true"
+      TF_INPUT: "false"
+    steps:
+      - name: Check out the newest files
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: main
+
+      - name: Install terraform
+        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          cache: false
+          minimum_release_age: 3d
+          install_args: terraform
+
+      - name: Make on Cloudflare what the files ask for
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.STATE_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.STATE_SECRET_ACCESS_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          TF_VAR_account_id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          terraform -chdir=cloudflare init -no-color -lockfile=readonly
+          terraform -chdir=cloudflare plan -no-color -out="$RUNNER_TEMP/plan"
+          terraform -chdir=cloudflare apply -no-color "$RUNNER_TEMP/plan"
+          waits="$(terraform -chdir=cloudflare output -json waits)"
+          echo "::notice title=cloudflare::{\"failed\":[],\"waits\":$waits}"
+          terraform -chdir=cloudflare output -no-color > "$RUNNER_TEMP/made.txt"
+          { printf '```text\n'; cat "$RUNNER_TEMP/made.txt"; printf '```\n'; } >> "$GITHUB_STEP_SUMMARY"
+
   cloudflare-plan:
     name: cloudflare-plan
+    if: github.event_name == 'workflow_dispatch' && vars.CLOUDFLARE_CHANGES != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: cloudflare
     permissions:
       contents: read
+    env:
+      AWS_ENDPOINT_URL_S3: ${{ secrets.STATE_ENDPOINT_URL }}
+      TF_IN_AUTOMATION: "true"
+      TF_INPUT: "false"
     steps:
-      - name: Check out the repository
+      - name: Check out the newest files
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: main
 
       - name: Install terraform
         uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
@@ -42,12 +94,10 @@ jobs:
       - name: Show what the files ask for on Cloudflare, and change nothing
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.STATE_ACCESS_KEY_ID }}
-          AWS_ENDPOINT_URL_S3: ${{ secrets.STATE_ENDPOINT_URL }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.STATE_SECRET_ACCESS_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          TF_IN_AUTOMATION: "true"
           TF_VAR_account_id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          terraform -chdir=cloudflare init -input=false -no-color -lockfile=readonly
-          terraform -chdir=cloudflare plan -input=false -no-color -lock=false | tee "$RUNNER_TEMP/plan.txt"
+          terraform -chdir=cloudflare init -no-color -lockfile=readonly
+          terraform -chdir=cloudflare plan -no-color -lock=false | tee "$RUNNER_TEMP/plan.txt"
           { printf '```text\n'; cat "$RUNNER_TEMP/plan.txt"; printf '```\n'; } >> "$GITHUB_STEP_SUMMARY"
