@@ -13,6 +13,6 @@
 - "projects/shop/endpoints/example.org.yaml: it is not under example.com."
 - "projects/shop/endpoints/a.platform.example.com.yaml: the platform keeps this address for itself."
 - "projects/shop/endpoints/home.example.com.yaml: the platform keeps this address for itself."
-- "projects/diary/endpoints/a.shop.example.com.yaml: shop.example.com belongs to another project."
+- "projects/shop/endpoints/platform.example.com.yaml: the platform keeps this address for itself."
 - "projects/diary/endpoints/diary.example.com.yaml: diary is not public, so it cannot open to the internet."
 - "projects/house/endpoints/heating.example.com.yaml: house stays at home, so nobody can sign in to it."

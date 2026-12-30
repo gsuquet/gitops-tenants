@@ -38,3 +38,16 @@ run "it_names_each_mistake" {
     error_message = "The mistakes must be those of tests/mistakes.yaml, and they are:\n${yamlencode(output.mistakes)}"
   }
 }
+
+run "a_reserved_domain_does_not_reserve_what_is_under_it" {
+  command = plan
+
+  variables {
+    folder = "tests/reserved-domain"
+  }
+
+  assert {
+    condition     = output.mistakes == ["projects/shop/endpoints/example.com.yaml: the platform keeps this address for itself."]
+    error_message = "Only the domain itself is reserved, and the mistakes are: ${join(" ", output.mistakes)}"
+  }
+}

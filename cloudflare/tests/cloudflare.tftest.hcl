@@ -3,6 +3,7 @@ mock_provider "cloudflare" {}
 override_module {
   target = module.found
   outputs = {
+    workers  = ["admin", "admin-previews", "site", "site-previews"]
     deployed = ["site"]
     zones    = { "example.com" = "zone" }
     policies = { internet-open = "everyone", household-standard = "people", owner-sensitive = "owner" }
@@ -24,7 +25,7 @@ run "it_opens_what_the_files_open" {
   }
 
   assert {
-    condition     = alltrue([for name, door in cloudflare_zero_trust_access_application.worker : door.destinations[0].worker_id == cloudflare_worker.component[name].id && [for policy in door.policies : policy.id] == ["owner"]])
+    condition     = alltrue([for name, door in cloudflare_zero_trust_access_application.worker : [for destination in door.destinations : "${destination.type} ${destination.worker_id}"] == ["worker ${cloudflare_worker.component[name].id}"] && [for policy in door.policies : policy.id] == ["owner"]])
     error_message = "Only the owner may pass the sign-in of a Worker."
   }
 
@@ -65,7 +66,7 @@ run "it_closes_what_the_files_close" {
 
   assert {
     condition     = keys(cloudflare_worker.component) == ["admin", "admin-previews", "site", "site-previews"]
-    error_message = "A retired component must keep its Worker."
+    error_message = "A retired component must keep its Worker, unless its last day is over and the Worker is gone."
   }
 
   assert {
@@ -82,4 +83,21 @@ run "it_changes_nothing_when_a_file_has_a_mistake" {
   }
 
   expect_failures = [terraform_data.files]
+}
+
+run "it_opens_an_address" {
+  variables {
+    folder = "tests/open"
+  }
+}
+
+run "it_replaces_an_address_that_moves_to_another_component" {
+  variables {
+    folder = "tests/moved"
+  }
+
+  assert {
+    condition     = cloudflare_zero_trust_access_application.address["example.com"].id != run.it_opens_an_address.doors["example.com"]
+    error_message = "The sign-in must be a new one, so that the old component closes before it."
+  }
 }

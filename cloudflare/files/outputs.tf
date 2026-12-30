@@ -14,6 +14,7 @@ output "components" {
     for name, paths in { for path in local.folders.components : local.file_name[path] => path... } : name => {
       runs    = local.runs[paths[0]].spec.runs
       retired = local.runs[paths[0]].is_retired
+      until   = local.runs[paths[0]].until
     }
   }
 }
@@ -30,9 +31,9 @@ output "endpoints" {
 }
 
 output "kept" {
-  description = "Components and resources that hold a Worker or data, keyed by name, with the day from which their file may go"
+  description = "Components and resources that hold a Worker or data, keyed by kind and name, with the day from which their file may go"
   value = {
-    for name, paths in { for path in keys(local.runs) : local.file_name[path] => path... } : name => {
+    for name, paths in { for path in keys(local.runs) : "${split("/", path)[2]}/${local.file_name[path]}" => path... } : name => {
       path  = paths[0]
       runs  = local.runs[paths[0]].spec.runs
       until = local.runs[paths[0]].until

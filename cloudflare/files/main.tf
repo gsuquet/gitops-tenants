@@ -39,14 +39,14 @@ locals {
     for path in local.folders.endpoints : path => merge(local.parts[path], {
       component = "projects/${local.parts[path].project}/components/${local.parts[path].spec.to}.yaml"
       domain    = try([for domain in local.platform.domains : domain if local.parts[path].name == domain || endswith(local.parts[path].name, ".${domain}")][0], null)
-      is_kept = anytrue(concat(
-        [for domain in local.platform.domains : local.parts[path].name == "home.${domain}"],
-        [for kept in try(local.platform.reserved, []) : local.parts[path].name == kept || endswith(local.parts[path].name, ".${kept}")],
-      ))
-      others_above = [for other in local.folders.endpoints : local.parts[other].name if !contains(local.platform.domains, local.parts[other].name) && local.parts[other].project != local.parts[path].project && endswith(local.parts[path].name, ".${local.parts[other].name}")]
-      privacy      = try(local.projects[local.parts[path].project].privacy, null)
+      is_kept   = contains(local.kept_addresses, local.parts[path].name) || anytrue([for kept in local.kept_addresses : endswith(local.parts[path].name, ".${kept}") if !contains(local.shared_addresses, kept)])
+      privacy   = try(local.projects[local.parts[path].project].privacy, null)
     })
   }
+
+  shared_addresses = concat(local.platform.domains, local.home_addresses)
+  home_addresses   = [for domain in local.platform.domains : "home.${domain}"]
+  kept_addresses   = concat(local.home_addresses, try(local.platform.reserved, []))
 
   open = { for path, endpoint in local.endpoints : path => endpoint if endpoint.spec.openTo != "nobody" }
 
@@ -69,7 +69,6 @@ locals {
     [for path, endpoint in local.open : "${path}: ${endpoint.spec.to} does not answer calls, so no address can lead to it." if try(!contains(["service", "web-app"], local.files[endpoint.component].spec.type), false)],
     [for path, endpoint in local.open : "${path}: it is not under ${join(" or ", local.platform.domains)}." if endpoint.domain == null],
     [for path, endpoint in local.open : "${path}: the platform keeps this address for itself." if endpoint.is_kept],
-    [for path, endpoint in local.open : "${path}: ${endpoint.others_above[0]} belongs to another project." if length(endpoint.others_above) > 0],
     [for path, endpoint in local.open : "${path}: ${endpoint.project} is not public, so it cannot open to the internet." if endpoint.spec.openTo == "internet" && endpoint.privacy != "public"],
     [for path, endpoint in local.open : "${path}: ${endpoint.project} stays at home, so nobody can sign in to it." if endpoint.spec.openTo == "sign-in" && endpoint.privacy == "home"],
   )

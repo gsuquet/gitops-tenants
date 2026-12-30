@@ -83,7 +83,8 @@ find clusters -mindepth 3 -maxdepth 3 -type d
     ```
 
     The files in [`schemas/`](schemas/) say which fields each file can have. A component that runs on Cloudflare has a
-    Worker of the same name, and one named `<component>-previews`.
+    Worker of the same name, and one named `<component>-previews`. An endpoint
+    open to `projects` gets no address there, because Workers call each other without one.
     [One file for each thing](https://github.com/gsuquet/atrium/blob/main/docs/decisions/0005-one-file-for-each-thing.md)
     explains the format.
 

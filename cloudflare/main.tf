@@ -21,7 +21,12 @@ locals {
 
   components = { for name, component in module.files.components : name => component if component.runs == local.place }
   previews   = { for name, component in local.components : "${name}${module.files.previews_suffix}" => component }
-  workers    = merge(local.previews, local.components)
+
+  today = tonumber(formatdate("YYYYMMDD", plantimestamp()))
+  workers = {
+    for name, component in merge(local.previews, local.components) : name => component
+    if contains(module.found.workers, name) || try(tonumber(replace(component.until, "-", "")) >= local.today, true)
+  }
 
   open = {
     for address, endpoint in module.files.endpoints : address => endpoint
@@ -54,6 +59,12 @@ resource "cloudflare_worker" "component" {
   depends_on = [terraform_data.files]
 }
 
+resource "terraform_data" "leads_to" {
+  for_each = local.open
+
+  input = each.value.to
+}
+
 resource "cloudflare_zero_trust_access_application" "worker" {
   for_each = local.workers
 
@@ -77,6 +88,10 @@ resource "cloudflare_zero_trust_access_application" "address" {
   destinations         = [{ type = "public", uri = each.key }]
   policies             = [{ id = module.found.policies[local.policies[each.value.open_to]], precedence = 1 }]
 
+  lifecycle {
+    replace_triggered_by = [terraform_data.leads_to[each.key]]
+  }
+
   depends_on = [terraform_data.files]
 }
 
@@ -87,6 +102,10 @@ resource "cloudflare_workers_custom_domain" "address" {
   hostname   = each.key
   service    = each.value.to
   zone_id    = module.found.zones[each.value.domain]
+
+  lifecycle {
+    replace_triggered_by = [terraform_data.leads_to[each.key]]
+  }
 
   depends_on = [cloudflare_zero_trust_access_application.worker]
 }

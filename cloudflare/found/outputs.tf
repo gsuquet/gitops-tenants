@@ -1,3 +1,8 @@
+output "workers" {
+  description = "Names of all Workers"
+  value       = toset([for worker in data.cloudflare_workers.all.result : worker.name])
+}
+
 output "deployed" {
   description = "Names of the Workers that have code"
   value       = toset([for worker in data.cloudflare_workers.all.result : worker.name if worker.deployed_on != null])

@@ -30,7 +30,9 @@ check() {
   done
 }
 
-shopt -s nullglob
+[ -f platform.yaml ] || fail "platform.yaml is missing"
+
+shopt -s dotglob nullglob
 check platform platform.yaml
 check person people/*.yaml
 check group groups/*.yaml
