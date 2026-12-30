@@ -29,7 +29,7 @@ locals {
   types = {
     for path in setintersection(keys(local.files), local.folders.types) : path => {
       name    = local.file_name[path]
-      answers = try(local.files[path].spec.answers, false)
+      answers = try(local.files[path].spec.answers == true, false)
       sized   = can(local.files[path].spec.settings.gigabytes)
       places  = try({ for place, offer in local.files[path].spec.places : place => try(coalesce(tostring(offer.makes)), "") }, {})
       speaks  = try({ for place, offer in local.files[path].spec.places : place => try(tostring(offer.speaks), null) }, {})
