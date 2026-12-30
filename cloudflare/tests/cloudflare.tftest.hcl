@@ -1,5 +1,17 @@
 mock_provider "cloudflare" {}
 
+override_resource {
+  target = cloudflare_worker.component
+}
+
+override_resource {
+  target = cloudflare_d1_database.resource
+}
+
+override_resource {
+  target = cloudflare_workers_custom_domain.address
+}
+
 override_module {
   target = module.found
   outputs = {
@@ -168,5 +180,30 @@ run "an_address_waits_for_the_zone_of_its_domain" {
   assert {
     condition     = output.waits == tolist(["example.com"])
     error_message = "One domain without a zone must not stop the others."
+  }
+}
+
+run "an_open_address_stays_when_cloudflare_answers_in_part" {
+  command = plan
+
+  override_module {
+    target = module.found
+    outputs = {
+      databases = {}
+      addresses = { "example.com" = { id = "address", to = "admin", zone = "zone" } }
+      workers   = {}
+      deployed  = []
+      zones     = {}
+      policies  = { internet-open = "everyone", household-standard = "people", owner-sensitive = "owner", deployment-admin = "check" }
+    }
+  }
+
+  variables {
+    folder = "tests/moved"
+  }
+
+  assert {
+    condition     = cloudflare_workers_custom_domain.address["example.com"].zone_id == "zone"
+    error_message = "An address that is open must not close because its zone or the first code of its component is not in the answer."
   }
 }

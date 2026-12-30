@@ -6,3 +6,5 @@ spec:
   type: web-app
   repository: github.com/example/site
   runs: cloudflare
+  uses:
+    - nothing

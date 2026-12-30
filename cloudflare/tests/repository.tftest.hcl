@@ -1,5 +1,17 @@
 mock_provider "cloudflare" {}
 
+override_resource {
+  target = cloudflare_worker.component
+}
+
+override_resource {
+  target = cloudflare_d1_database.resource
+}
+
+override_resource {
+  target = cloudflare_workers_custom_domain.address
+}
+
 override_module {
   target = module.found
   outputs = {
@@ -28,24 +40,12 @@ run "the_files_of_this_repository_have_no_mistake" {
 run "it_takes_over_what_was_made_before_it" {
   command = plan
 
-  override_resource {
-    target = cloudflare_worker.component["portfolio"]
-  }
-
-  override_resource {
-    target = cloudflare_workers_custom_domain.address["gsuquet.com"]
-  }
-
-  override_resource {
-    target = cloudflare_d1_database.resource["atrium-index"]
-  }
-
   override_module {
     target = module.found
     outputs = {
       databases = { atrium-index = "6" }
       workers   = { portfolio = "9" }
-      addresses = { "gsuquet.com" = "8" }
+      addresses = { "gsuquet.com" = { id = "8", to = "portfolio", zone = "7" } }
       deployed  = ["portfolio"]
       zones     = { "gsuquet.com" = "7" }
       policies  = { internet-open = "everyone", household-standard = "people", owner-sensitive = "owner" }

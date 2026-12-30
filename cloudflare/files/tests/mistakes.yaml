@@ -10,6 +10,7 @@
 - "projects/shop/components/timer.yaml: cloudflare offers no scheduled-task."
 - "projects/house/components/heating.yaml: house stays at home, so nothing of it can run on cloudflare."
 - "projects/shop/endpoints/gone.example.com.yaml: shop has no component gone."
+- "projects/shop/components/site.yaml: shop has no resource nothing."
 - "projects/shop/endpoints/cron.example.com.yaml: cron does not answer calls, so no address can lead to it."
 - "projects/shop/endpoints/example.org.yaml: it is not under example.com."
 - "projects/shop/endpoints/a.platform.example.com.yaml: the platform keeps this address for itself."

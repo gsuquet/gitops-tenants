@@ -41,7 +41,12 @@ locals {
     for address, endpoint in module.files.endpoints : address => endpoint
     if contains(keys(local.policies), endpoint.open_to) && try(!local.components[endpoint.to].retired, false)
   }
-  attached = { for address, endpoint in local.open : address => endpoint if contains(module.found.deployed, endpoint.to) && contains(keys(module.found.zones), endpoint.domain) }
+  live = { for address, endpoint in local.open : address => endpoint if try(module.found.addresses[address].to, null) == endpoint.to }
+  ready = {
+    for address, endpoint in local.open : address => endpoint
+    if contains(module.found.deployed, endpoint.to) && contains(keys(module.found.zones), endpoint.domain)
+  }
+  attached = merge(local.live, local.ready)
 }
 
 resource "terraform_data" "files" {
@@ -106,6 +111,10 @@ resource "cloudflare_zero_trust_access_application" "worker" {
     { id = id, precedence = index + 1 }
   ]
 
+  lifecycle {
+    ignore_changes = [oauth_configuration, session_duration]
+  }
+
   depends_on = [cloudflare_zero_trust_access_application.address]
 }
 
@@ -136,7 +145,7 @@ resource "cloudflare_workers_custom_domain" "address" {
   account_id = var.account_id
   hostname   = each.key
   service    = each.value.to
-  zone_id    = module.found.zones[each.value.domain]
+  zone_id    = try(module.found.zones[each.value.domain], module.found.addresses[each.key].zone)
 
   lifecycle {
     replace_triggered_by = [terraform_data.leads_to[each.key]]

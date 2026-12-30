@@ -33,6 +33,7 @@ locals {
       to      = try(local.files[path].spec.to, "")
       open_to = try(local.files[path].spec.openTo, "nobody")
       retired = try(local.files[path].spec.retired, null)
+      uses    = try(tolist(local.files[path].spec.uses), [])
     }
   }
 
@@ -77,6 +78,7 @@ locals {
     [for path, part in local.runs : "${path}: ${part.runs} offers no ${part.type}." if part.place != null && !part.is_retired && !contains(keys(try(part.place.offers, {})), part.type)],
     [for path, part in local.runs : "${path}: ${part.project} stays at home, so nothing of it can run on ${part.runs}." if !part.is_retired && try(local.projects[part.project].privacy, null) == "home" && part.place != null && !try(part.place.home, false)],
     [for path, endpoint in local.endpoints : "${path}: ${endpoint.project} has no component ${endpoint.to}." if !contains(local.folders.components, endpoint.component)],
+    flatten([for path, part in local.runs : [for used in part.uses : "${path}: ${part.project} has no resource ${used}." if !contains(local.folders.resources, "projects/${part.project}/resources/${used}.yaml")]]),
     [for path, endpoint in local.open : "${path}: ${endpoint.to} does not answer calls, so no address can lead to it." if try(!contains(["service", "web-app"], local.parts[endpoint.component].type), false)],
     [for path, endpoint in local.open : "${path}: it is not under ${join(" or ", local.platform.domains)}." if endpoint.domain == null],
     [for path, endpoint in local.open : "${path}: the platform keeps this address for itself." if endpoint.is_kept],

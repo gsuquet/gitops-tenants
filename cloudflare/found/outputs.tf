@@ -4,8 +4,14 @@ output "workers" {
 }
 
 output "addresses" {
-  description = "Identifiers of the addresses that lead to a Worker, keyed by address"
-  value       = { for address in data.cloudflare_workers_custom_domains.all.result : address.hostname => address.id }
+  description = "Addresses that lead to a Worker: identifier, Worker and zone, keyed by address"
+  value = {
+    for address in data.cloudflare_workers_custom_domains.all.result : address.hostname => {
+      id   = address.id
+      to   = address.service
+      zone = address.zone_id
+    }
+  }
 }
 
 output "deployed" {

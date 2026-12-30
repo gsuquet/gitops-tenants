@@ -115,9 +115,11 @@ the sign-in of that component.
 
 Nothing here can delete a Worker or a database, so a component goes in three steps, and a resource too:
 
-1. Mark it as `retired`, with the day until which it is kept. Its addresses close and nobody can sign in to it.
+1. Stop its deployments and previews in its own repository: a later one would make the Worker again, without a sign-in.
+   Then mark it as `retired`, with the day until which it is kept. Its addresses close and nobody can sign in to it.
 2. After that day, delete its Worker and the one of its previews, or its database, on Cloudflare.
-3. Delete its file, and those of its endpoints, in one pull request. The check refuses this before that day.
+3. Delete its file, and those of its endpoints, in one pull request. For a resource, take its name
+   out of `uses` too. The check refuses this before that day.
 
 ### Troubleshoot gitops-tenants
 
@@ -125,6 +127,7 @@ Nothing here can delete a Worker or a database, so a component goes in three ste
 |---|---|
 | The check `projects` names a file | Correct what it says. A mistake in one file would stop the changes on Cloudflare for every project. |
 | Terraform cannot destroy a Worker or a database | A component or a resource lost its file, or moved to another place, while it was still on Cloudflare. Bring the file back, or follow [Remove a component](#remove-a-component). |
+| Somebody deleted a Worker that is still wanted | Start the job `cloudflare` until it passes, and deploy the component only then: the new Worker has no sign-in before that. |
 | A file is not synced | Name it `*.yaml`: the Application includes only that pattern. |
 | The sync refuses a resource | Use a kind the AppProject allows, and leave `metadata.namespace` out or set it to the project namespace. |
 | A pod is rejected for its limits | Set explicit limits on a container whose requests exceed the LimitRange defaults (200m CPU, 256Mi memory, 2Gi ephemeral storage). |
