@@ -1,3 +1,8 @@
+<picture>
+  <source srcset="assets/logo/gitops-tenants-dark.svg" media="(prefers-color-scheme: dark)">
+  <img src="assets/logo/gitops-tenants-light.svg" alt="The gitops-tenants logo: a shared building with one window lit" width="96" height="96">
+</picture>
+
 # gitops-tenants
 
 <https://github.com/gsuquet/gitops-tenants>, owned by [Gabriel Suquet](https://github.com/gsuquet).
