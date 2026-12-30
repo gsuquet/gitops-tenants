@@ -87,7 +87,9 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.STATE_SECRET_ACCESS_KEY }}
           TF_VAR_state_encryption_key: ${{ secrets.STATE_ENCRYPTION_KEY }}
         run: |
-          tofu -chdir=cloudflare output -json | jq 'del(.given) | map_values(.value)' > "$RUNNER_TEMP/made.json"
+          tofu -chdir=cloudflare output -json > "$RUNNER_TEMP/outputs.json"
+          jq 'del(.given) | map_values(select(.sensitive | not) | .value)' "$RUNNER_TEMP/outputs.json" \
+            > "$RUNNER_TEMP/made.json"
           { printf '```json\n'; cat "$RUNNER_TEMP/made.json"; printf '```\n'; } >> "$GITHUB_STEP_SUMMARY"
 
   storage:

@@ -238,7 +238,8 @@ What a version of the last day could reach stays in the report for that day, and
 stays until you close the address or delete the version. If you did not expect it, delete the token of
 its repository first, and assume that somebody read what the storage held.
 
-When the job `cloudflare` did not pass, `storage` still runs, maybe with the files of an earlier run, and says so. It cannot see:
+When the job `cloudflare` could not make everything, `storage` still runs, maybe with the files of an earlier run, and
+says so. It cannot see:
 
 * storage that a Worker reaches with a key of its own, kept as a secret;
 * a version or a preview that was deleted before the job ran, or an earlier deployment of a preview;

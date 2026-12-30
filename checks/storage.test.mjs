@@ -177,8 +177,11 @@ test("it names what a version reached until another one took its place today", a
 test("it names what an old version reaches at its own address", async () => {
   const answers = oldVersionReachesPages();
   answers["workers/workers/1/versions"][2].urls = ["https://old-shop.example.com"];
+  answers["workers/workers"][0].subdomain = { previews_enabled: false };
   assert.deepEqual((await check(answers)).findings, []);
   answers["workers/workers"][0].subdomain = { previews_enabled: true };
+  assert.deepEqual((await check(answers)).findings, ["shop reaches d1 pages, at the address of a version"]);
+  delete answers["workers/workers"][0].subdomain;
   assert.deepEqual((await check(answers)).findings, ["shop reaches d1 pages, at the address of a version"]);
 });
 
@@ -190,6 +193,12 @@ test("it names the Durable Objects that a Worker takes over", async () => {
     "shop reaches durable_object_namespace diary, now",
     "shop-previews reaches durable_object_namespace shop, in the preview pr-1",
   ]);
+});
+
+test("it names what runs, though Cloudflare does not say that it was deployed", async () => {
+  const answers = withBinding({ type: "queue", queue_name: "letters" });
+  delete answers["workers/workers"][0].deployed_on;
+  assert.deepEqual((await check(answers)).findings, ["shop reaches queue letters, now"]);
 });
 
 test("it names a queue whose messages a Worker gets", async () => {

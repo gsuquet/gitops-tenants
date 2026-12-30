@@ -105,7 +105,7 @@ const readings = ({ one }, worker, versions, when) =>
   }));
 
 async function deployments(api, { id, name, deployed_on }, since) {
-  if (!deployed_on) return [];
+  if (deployed_on === null) return [];
   const listed = await api.all(`workers/scripts/${name}/deployments`, (result) => result?.deployments);
   if (listed.length === 0) throw new Error("Cloudflare names no deployment");
 
@@ -119,7 +119,7 @@ async function deployments(api, { id, name, deployed_on }, since) {
 async function versions(api, { id, subdomain }, since) {
   const made = await api.all(`workers/workers/${id}/versions`);
   const recent = new Set(made.filter(isAfter(since)).map(({ id }) => id));
-  const open = new Set(made.filter(({ urls }) => subdomain?.previews_enabled && urls?.length > 0).map(({ id }) => id));
+  const open = new Set(made.filter(({ urls }) => subdomain?.previews_enabled !== false && urls?.length > 0).map(({ id }) => id));
   return [...readings(api, id, recent, inTheLastHours), ...readings(api, id, open.difference(recent), "at the address of a version")];
 }
 
