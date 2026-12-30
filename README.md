@@ -311,7 +311,7 @@ limited to `main`, with these secrets:
 | `CLOUDFLARE_API_TOKEN` | An account token with `Workers Scripts: Edit`, `D1: Edit`, `Access: Apps and Policies: Edit`, `Access: Service Tokens: Edit`, `Account API Tokens: Edit` and `Zone: Read`, and the rights of the other [storage](#storage-on-cloudflare) that is used |
 | `REPOSITORIES_APP_ID`, `REPOSITORIES_APP_INSTALLATION_ID`, `REPOSITORIES_APP_KEY` | A GitHub App, its installation and its private key, with read and write access to `Administration`, `Environments`, `Secrets` and `Variables` |
 | `DATABASE_PASSWORDS`, `BASIN_CATALOG_TOKEN` | Only for the [storage](#storage-on-cloudflare) that needs them |
-| `STATE_ACCESS_KEY_ID`, `STATE_SECRET_ACCESS_KEY`, `STATE_ENDPOINT_URL` | The S3 credentials of the bucket `terraform-state-tenants`, from the outputs of `accounts/cloudflare` in infra |
+| `STATE_ACCESS_KEY_ID`, `STATE_SECRET_ACCESS_KEY`, `STATE_ENDPOINT_URL` | The S3 credentials of the bucket `terraform-state-tenants`, in the Cloudflare account that keeps the [Terraform states](https://github.com/gsuquet/infra/blob/main/accounts/cloudflare/README.md#terraform-states) |
 
 Install the GitHub App on the repositories of the tenants only, never on `infra`, `gitops-platform`, `gitops-tenants` or
 `helm-charts`. It gets access to each repository that it makes.
