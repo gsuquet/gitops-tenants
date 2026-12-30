@@ -59,6 +59,10 @@ resource "terraform_data" "files" {
       condition     = length(local.not_made) == 0
       error_message = "On Cloudflare, this makes databases only, and not ${join(", ", local.not_made)}."
     }
+    precondition {
+      condition     = length(module.found.zones) > 0 && length(module.found.workers) > 0
+      error_message = "Cloudflare names no domain or no Worker, and this account has both. Check the rights of the token."
+    }
   }
 }
 

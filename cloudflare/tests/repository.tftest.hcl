@@ -16,10 +16,10 @@ override_module {
   target = module.found
   outputs = {
     databases = {}
-    workers   = {}
+    workers   = { other = "9" }
     addresses = {}
     deployed  = []
-    zones     = {}
+    zones     = { "example.org" = "other" }
     policies  = { internet-open = "everyone", household-standard = "people", owner-sensitive = "owner" }
   }
 }

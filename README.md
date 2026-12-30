@@ -88,9 +88,9 @@ find clusters -mindepth 3 -maxdepth 3 -type d
     ```
 
     The files in [`schemas/`](schemas/) say which fields each file can have. A component that runs on Cloudflare has a
-    Worker of the same name, which Terraform takes over if it exists already, and one named `<component>-previews`. A
-    resource of the type `database` that runs there is a D1 database of the same name. Terraform makes no other type
-    there yet. An endpoint open to `projects` gets no address there, because Workers call each other without one.
+    Worker of the same name, and one named `<component>-previews`. A resource of the type `database` that runs there is
+    a D1 database of the same name. Terraform makes no other type there yet, and takes over each of them, and each
+    address, if it exists already. An endpoint open to `projects` gets no address there, because Workers call each other without one.
     [One file for each thing](https://github.com/gsuquet/atrium/blob/main/docs/decisions/0005-one-file-for-each-thing.md)
     explains the format.
 
@@ -128,7 +128,7 @@ Nothing here can delete a Worker or a database, so a component goes in three ste
 | The check `projects` names a file | Correct what it says. A mistake in one file would stop the changes on Cloudflare for every project. |
 | Terraform cannot destroy a Worker or a database | A component or a resource lost its file, or moved to another place, while it was still on Cloudflare. Bring the file back, or follow [Remove a component](#remove-a-component). |
 | Somebody deleted a Worker that is still wanted | Start the job `cloudflare` until it passes, and deploy the component only then: the new Worker has no sign-in before that. |
-| The Terraform state is lost | Restore the object in the bucket. Without it, a run makes each sign-in a second time, and leaves an address open that a file no longer asks for. Never delete the sign-in of an open address before that of its Worker: its visitors would be asked to sign in. |
+| The Terraform state is lost | The bucket keeps no older copy. Set `CLOUDFLARE_CHANGES` to `false`, and import each sign-in before the next run, which would make it a second time. Never delete the sign-in of an open address before that of its Worker: its visitors would be asked to sign in. |
 | A file is not synced | Name it `*.yaml`: the Application includes only that pattern. |
 | The sync refuses a resource | Use a kind the AppProject allows, and leave `metadata.namespace` out or set it to the project namespace. |
 | A pod is rejected for its limits | Set explicit limits on a container whose requests exceed the LimitRange defaults (200m CPU, 256Mi memory, 2Gi ephemeral storage). |

@@ -168,7 +168,7 @@ run "an_address_waits_for_the_zone_of_its_domain" {
       addresses = {}
       workers   = { admin = "1", admin-previews = "2", site = "3", site-previews = "4" }
       deployed  = ["admin", "site"]
-      zones     = {}
+      zones     = { "example.org" = "other" }
       policies  = { internet-open = "everyone", household-standard = "people", owner-sensitive = "owner", deployment-admin = "check" }
     }
   }
@@ -191,9 +191,9 @@ run "an_open_address_stays_when_cloudflare_answers_in_part" {
     outputs = {
       databases = {}
       addresses = { "example.com" = { id = "address", to = "admin", zone = "zone" } }
-      workers   = {}
+      workers   = { other = "9" }
       deployed  = []
-      zones     = {}
+      zones     = { "example.org" = "other" }
       policies  = { internet-open = "everyone", household-standard = "people", owner-sensitive = "owner", deployment-admin = "check" }
     }
   }
@@ -231,4 +231,48 @@ run "an_address_lets_its_audience_in_once_it_leads_to_its_component" {
     condition     = join(" ", cloudflare_zero_trust_access_application.address["admin.example.com"].policies[*].id) == "owner check"
     error_message = "The platform and the check of its deployment must pass the sign-in of an address that is open to the platform."
   }
+}
+
+run "it_changes_nothing_when_cloudflare_names_no_domain" {
+  command = plan
+
+  override_module {
+    target = module.found
+    outputs = {
+      databases = {}
+      addresses = {}
+      workers   = { site = "3" }
+      deployed  = []
+      zones     = {}
+      policies  = { internet-open = "everyone", household-standard = "people", owner-sensitive = "owner" }
+    }
+  }
+
+  variables {
+    folder = "tests/open"
+  }
+
+  expect_failures = [terraform_data.files]
+}
+
+run "it_changes_nothing_when_cloudflare_names_no_worker" {
+  command = plan
+
+  override_module {
+    target = module.found
+    outputs = {
+      databases = {}
+      addresses = {}
+      workers   = {}
+      deployed  = []
+      zones     = { "example.com" = "zone" }
+      policies  = { internet-open = "everyone", household-standard = "people", owner-sensitive = "owner" }
+    }
+  }
+
+  variables {
+    folder = "tests/open"
+  }
+
+  expect_failures = [terraform_data.files]
 }
