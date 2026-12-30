@@ -11,8 +11,8 @@ output "previews_suffix" {
 output "components" {
   description = "Components, keyed by name"
   value = {
-    for name, paths in { for path in local.folders.components : local.file_name[path] => path... } : name => {
-      runs    = local.runs[paths[0]].spec.runs
+    for name, paths in { for path in setintersection(keys(local.runs), local.folders.components) : local.file_name[path] => path... } : name => {
+      runs    = local.runs[paths[0]].runs
       retired = local.runs[paths[0]].is_retired
       until   = local.runs[paths[0]].until
     }
@@ -22,9 +22,9 @@ output "components" {
 output "endpoints" {
   description = "Addresses of the platform, keyed by name"
   value = {
-    for name, paths in { for path in local.folders.endpoints : local.file_name[path] => path... } : name => {
-      to      = local.endpoints[paths[0]].spec.to
-      open_to = local.endpoints[paths[0]].spec.openTo
+    for name, paths in { for path in keys(local.endpoints) : local.file_name[path] => path... } : name => {
+      to      = local.endpoints[paths[0]].to
+      open_to = local.endpoints[paths[0]].open_to
       domain  = local.endpoints[paths[0]].domain
     }
   }
@@ -35,7 +35,7 @@ output "kept" {
   value = {
     for name, paths in { for path in keys(local.runs) : "${split("/", path)[2]}/${local.file_name[path]}" => path... } : name => {
       path  = paths[0]
-      runs  = local.runs[paths[0]].spec.runs
+      runs  = local.runs[paths[0]].runs
       until = local.runs[paths[0]].until
     }
   }

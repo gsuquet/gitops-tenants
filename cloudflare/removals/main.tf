@@ -12,7 +12,7 @@ module "after" {
 
 locals {
   gone  = { for name, part in module.before.kept : name => part if !contains(keys(module.after.kept), name) }
-  moved = { for name, part in module.before.kept : name => part if try(module.after.kept[name].runs, part.runs) != part.runs }
+  moved = { for name, part in module.before.kept : name => part if part.runs != "" && try(module.after.kept[name].runs, part.runs) != part.runs }
 
   mistakes = concat(
     [for name, part in local.gone : "${part.path}: mark it as retired instead of deleting it, so that nothing is lost by accident." if part.until == null],

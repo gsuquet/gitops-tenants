@@ -44,6 +44,11 @@ run "it_opens_what_the_files_open" {
   }
 
   assert {
+    condition     = alltrue([for worker in cloudflare_worker.component : !worker.subdomain.enabled && !worker.subdomain.previews_enabled])
+    error_message = "A new Worker must have no address of its own."
+  }
+
+  assert {
     condition     = output.waits == tolist(["admin.example.com"])
     error_message = "An address must wait while its component has no code."
   }
@@ -92,12 +97,50 @@ run "it_opens_an_address" {
 }
 
 run "it_replaces_an_address_that_moves_to_another_component" {
+  override_module {
+    target = module.found
+    outputs = {
+      workers  = ["admin", "admin-previews", "site", "site-previews"]
+      deployed = ["admin", "site"]
+      zones    = { "example.com" = "zone" }
+      policies = { internet-open = "everyone", household-standard = "people", owner-sensitive = "owner" }
+    }
+  }
+
   variables {
     folder = "tests/moved"
   }
 
   assert {
-    condition     = cloudflare_zero_trust_access_application.address["example.com"].id != run.it_opens_an_address.doors["example.com"]
-    error_message = "The sign-in must be a new one, so that the old component closes before it."
+    condition     = cloudflare_workers_custom_domain.address["example.com"].service == "admin"
+    error_message = "The address must lead to its new component."
+  }
+
+  assert {
+    condition     = output.doors["example.com"].domain != run.it_opens_an_address.doors["example.com"].domain && output.doors["example.com"].sign_in != run.it_opens_an_address.doors["example.com"].sign_in
+    error_message = "The address and its sign-in must both be new, so that the old component closes first."
+  }
+}
+
+run "an_address_waits_for_the_zone_of_its_domain" {
+  command = plan
+
+  override_module {
+    target = module.found
+    outputs = {
+      workers  = ["admin", "admin-previews", "site", "site-previews"]
+      deployed = ["admin", "site"]
+      zones    = {}
+      policies = { internet-open = "everyone", household-standard = "people", owner-sensitive = "owner" }
+    }
+  }
+
+  variables {
+    folder = "tests/moved"
+  }
+
+  assert {
+    condition     = output.waits == tolist(["example.com"])
+    error_message = "One domain without a zone must not stop the others."
   }
 }

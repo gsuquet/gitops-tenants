@@ -100,7 +100,7 @@ Nothing here can delete a Worker, so a component goes in three steps:
 
 1. Mark it as `retired`, with the day until which it is kept. Its addresses close and nobody can sign in to it.
 2. After that day, delete its Worker and the one of its previews on Cloudflare.
-3. Delete its file in a pull request. The check refuses this before that day.
+3. Delete its file, and those of its endpoints, in one pull request. The check refuses this before that day.
 
 ### Troubleshoot gitops-tenants
 

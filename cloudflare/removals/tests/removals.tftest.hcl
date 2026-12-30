@@ -103,3 +103,17 @@ run "it_lets_a_project_go_after_its_last_day" {
     error_message = "What is over may go: ${join(" ", output.mistakes)}"
   }
 }
+
+run "it_lets_a_file_be_repaired_that_could_not_be_read" {
+  command = plan
+
+  variables {
+    before = "tests/broken"
+    after  = "tests/repaired"
+  }
+
+  assert {
+    condition     = length(output.mistakes) == 0
+    error_message = "A repair loses nothing: ${join(" ", output.mistakes)}"
+  }
+}

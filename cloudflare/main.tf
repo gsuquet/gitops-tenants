@@ -32,7 +32,7 @@ locals {
     for address, endpoint in module.files.endpoints : address => endpoint
     if contains(keys(local.policies), endpoint.open_to) && try(!local.components[endpoint.to].retired, false)
   }
-  attached = { for address, endpoint in local.open : address => endpoint if contains(module.found.deployed, endpoint.to) }
+  attached = { for address, endpoint in local.open : address => endpoint if contains(module.found.deployed, endpoint.to) && contains(keys(module.found.zones), endpoint.domain) }
 }
 
 resource "terraform_data" "files" {
@@ -53,7 +53,7 @@ resource "cloudflare_worker" "component" {
 
   lifecycle {
     prevent_destroy = true
-    ignore_changes  = [subdomain]
+    ignore_changes  = [logpush, observability, previews_base_config, subdomain, tags, tail_consumers]
   }
 
   depends_on = [terraform_data.files]

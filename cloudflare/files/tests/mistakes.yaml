@@ -1,4 +1,5 @@
 ---
+- "projects/shop/components/unreadable.yaml: it cannot be read."
 - "projects/shop/notes.yaml: no file belongs here."
 - "projects/shop/components/misnamed.yaml: metadata.name must be misnamed, as in its path."
 - "projects/orphan/components/orphan.yaml: projects/orphan/project.yaml is missing."

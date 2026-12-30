@@ -51,3 +51,25 @@ run "a_reserved_domain_does_not_reserve_what_is_under_it" {
     error_message = "Only the domain itself is reserved, and the mistakes are: ${join(" ", output.mistakes)}"
   }
 }
+
+run "an_address_belongs_to_the_closest_domain" {
+  command = plan
+
+  variables {
+    folder = "tests/nested-domains"
+  }
+
+  assert {
+    condition     = length(output.mistakes) == 0
+    error_message = "A domain is free although the one above it is reserved: ${join(" ", output.mistakes)}"
+  }
+
+  assert {
+    condition = { for address, endpoint in output.endpoints : address => endpoint.domain } == {
+      "a.team.example.com" = "team.example.com"
+      "www.example.com"    = "example.com"
+      "x.apps.example.org" = "apps.example.org"
+    }
+    error_message = "The longest domain must win."
+  }
+}
