@@ -1,7 +1,7 @@
 apiVersion: atrium.gsuquet.com/v1alpha1
 kind: Project
 metadata:
-  name: portfolio
+  name: public-presence
 spec:
   owner: gsuquet
   members: {}
