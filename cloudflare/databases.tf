@@ -6,7 +6,7 @@ resource "cloudflare_d1_database" "resource" {
   primary_location_hint = "weur"
 
   lifecycle {
-    prevent_destroy = true
+    prevent_destroy = !var.is_test
     ignore_changes  = [primary_location_hint, read_replication]
   }
 

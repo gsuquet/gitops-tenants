@@ -9,7 +9,7 @@ resource "cloudflare_r2_data_catalog" "resource" {
   bucket_name = cloudflare_r2_bucket.resource[each.key].name
 
   lifecycle {
-    prevent_destroy = true
+    prevent_destroy = !var.is_test
   }
 }
 
@@ -23,7 +23,7 @@ resource "cloudflare_pipeline_stream" "resource" {
   worker_binding = { enabled = true }
 
   lifecycle {
-    prevent_destroy = true
+    prevent_destroy = !var.is_test
     ignore_changes  = [format, schema]
   }
 
@@ -46,7 +46,7 @@ resource "cloudflare_pipeline_sink" "resource" {
   }
 
   lifecycle {
-    prevent_destroy = true
+    prevent_destroy = !var.is_test
     ignore_changes  = [config, format, schema]
   }
 }
@@ -59,6 +59,6 @@ resource "cloudflare_pipeline" "resource" {
   sql        = "INSERT INTO ${cloudflare_pipeline_sink.resource[each.key].name} SELECT * FROM ${cloudflare_pipeline_stream.resource[each.key].name}"
 
   lifecycle {
-    prevent_destroy = true
+    prevent_destroy = !var.is_test
   }
 }

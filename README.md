@@ -14,8 +14,8 @@ folder `clusters/<cluster>/<tenant>/<project>/` holds the manifests of one tenan
 syncs its `*.yaml` files into the namespace `<tenant>-<project>`, so a merge to `main` is a deployment.
 
 `platform.yaml`, `people/` and `projects/` describe the platform and its projects. They say what is wanted, and no
-tool's settings. The Terraform in [`cloudflare/`](cloudflare/) reads them to make the Workers, the storage, the
-addresses and the sign-in on Cloudflare. The code of a component comes from its own repository. You can write these files by hand, or with
+tool's settings. The OpenTofu configuration in [`cloudflare/`](cloudflare/) reads them to make the Workers, the
+storage, the addresses and the sign-in on Cloudflare. The code of a component comes from its own repository. You can write these files by hand, or with
 [`gsuquet/atrium`](https://github.com/gsuquet/atrium): the platform works without it. No cluster reads them, and Argo CD
 only follows `clusters/`.
 
@@ -128,8 +128,8 @@ rights of Basin `Basin Pipelines` and `Basin Catalog`.
 | `queue` | A queue | `Queues: Edit` |
 | `cache` | A KV namespace | `Workers KV Storage: Edit` |
 | `analytics` | Basin: a stream that components send events to, and the table `default.events` that keeps them in an R2 bucket | `Pipelines: Edit`, `Workers R2 Data Catalog: Edit` and `Workers R2 Storage: Edit` |
-| `git-storage` | A namespace of Artifacts, which Cloudflare makes with the first repository in it. Terraform makes nothing | None |
-| `event-stream` | K2. The Terraform provider cannot make it yet, so the check refuses it | None |
+| `git-storage` | A namespace of Artifacts, which Cloudflare makes with the first repository in it. OpenTofu makes nothing | None |
+| `event-stream` | K2. The Cloudflare provider cannot make it yet, so the check refuses it | None |
 
 What only one provider needs goes under its name in `provider`. A database that runs elsewhere, but that a component on
 Cloudflare uses, says there how Hyperdrive reaches it. This needs the right `Hyperdrive: Edit`:
@@ -158,7 +158,7 @@ Two secrets of the environment `cloudflare` hold what a public file cannot. Fill
   `analytics`.
 
 What has no secret yet is not made. The job then makes everything else, and fails with the names of what waits. The
-Terraform state holds these secrets too, encrypted, in its private bucket. A new `BASIN_CATALOG_TOKEN` counts for new
+OpenTofu state holds these secrets too, encrypted, in its private bucket. A new `BASIN_CATALOG_TOKEN` counts for new
 `analytics` only: for the others, change the token of each sink on Cloudflare, then update its pipeline there.
 
 ### Remove a component
@@ -179,10 +179,10 @@ Nothing here can delete a Worker, or storage that holds data, so a component goe
 | Issue | Solution |
 |---|---|
 | The check `projects` names a file | Correct what it says. A mistake in one file would stop the changes on Cloudflare for every project. |
-| Terraform cannot destroy a Worker, a database, a bucket, a queue or a cache | A component or a resource lost its file, or moved to another place, while it was still on Cloudflare. Bring the file back, or follow [Remove a component](#remove-a-component). |
-| Terraform cannot destroy a Hyperdrive connection, a stream, a sink or a pipeline | Its password is no longer in `DATABASE_PASSWORDS`, or `BASIN_CATALOG_TOKEN` is empty. Put it back. |
+| OpenTofu cannot destroy a Worker, a database, a bucket, a queue or a cache | A component or a resource lost its file, or moved to another place, while it was still on Cloudflare. Bring the file back, or follow [Remove a component](#remove-a-component). |
+| OpenTofu cannot destroy a Hyperdrive connection, a stream, a sink or a pipeline | Its password is no longer in `DATABASE_PASSWORDS`, or `BASIN_CATALOG_TOKEN` is empty. Put it back. |
 | Somebody deleted a Worker that is still wanted | Start the job `cloudflare`, and deploy the component only once it passes: the new Worker has no sign-in before that. |
-| The Terraform state is lost | The bucket keeps no older copy. Set `CLOUDFLARE_CHANGES` to `false`, and write an `import` block for everything that exists before the next run. |
+| The OpenTofu state is lost | The bucket keeps no older copy. Set `CLOUDFLARE_CHANGES` to `false`, and write an `import` block for everything that exists before the next run. |
 | Cloudflare says that a Worker exists already | It was deployed before its file was merged, or somebody deleted and deployed it again. No sign-in of a Worker changes until this is solved. Add its name to the set in [`cloudflare/imports.tf`](cloudflare/imports.tf), and take it out after the next run that passes. |
 | infra made a shared policy again | Its identifier is new. Copy it from the output `zero_trust_access_policy_ids` of `accounts/cloudflare` to [`cloudflare/policies.auto.tfvars.json`](cloudflare/policies.auto.tfvars.json). |
 | A file is not synced | Name it `*.yaml`: the Application includes only that pattern. |
@@ -196,7 +196,7 @@ Nothing here can delete a Worker, or storage that holds data, so a component goe
 [`ci.yml`](.github/workflows/ci.yml) and [`pr-title.yml`](.github/workflows/pr-title.yml) check every pull request:
 title, secrets and typos always, and the workflow, shell, YAML, JSON, TOML, Renovate and mise lockfile checks when
 their files change. Its check `projects` holds the project files against `schemas/`, refuses a change that loses a
-component or a resource, and tests the Terraform with example files, without a key.
+component or a resource, and tests the configuration with example files, without a key.
 [`cloudflare.yml`](.github/workflows/cloudflare.yml) brings Cloudflare to what the files on `main` ask for: after each
 merge, each hour, and when you start it by hand. It does so only while the repository variable `CLOUDFLARE_CHANGES` is
 `true`. Without it, a start by hand shows the plan and changes nothing. The job needs the environment `cloudflare`,
@@ -208,7 +208,7 @@ limited to `main`, with these secrets:
 | `CLOUDFLARE_API_TOKEN` | An account token with `Workers Scripts: Edit`, `D1: Edit`, `Access: Apps and Policies: Edit` and `Zone: Read`, and the rights of the other [storage](#storage-on-cloudflare) that is used |
 | `DATABASE_PASSWORDS`, `BASIN_CATALOG_TOKEN` | Only for the [storage](#storage-on-cloudflare) that needs them |
 | `STATE_ACCESS_KEY_ID`, `STATE_SECRET_ACCESS_KEY`, `STATE_ENDPOINT_URL` | The S3 credentials of the bucket `terraform-state-tenants`, from the outputs of `accounts/cloudflare` in infra |
-| `STATE_ENCRYPTION_KEY` | The key that encrypts the state, from infra. Nobody can read the state without it, and the job stops when it is missing. |
+| `STATE_ENCRYPTION_KEY` | The key with which OpenTofu encrypts the state and the plan, from infra. Nobody can read the state without it, and the job stops when it is missing. |
 
 Every check is a mise task of [`.mise/tasks/`](.mise/tasks/), with the tools pinned in
 [`.mise/config.toml`](.mise/config.toml) and its lockfile; `mise tasks` lists them. Run the same checks locally:

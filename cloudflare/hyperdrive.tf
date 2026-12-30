@@ -14,7 +14,7 @@ resource "cloudflare_hyperdrive_config" "resource" {
   }
 
   lifecycle {
-    prevent_destroy = true
+    prevent_destroy = !var.is_test
     ignore_changes  = [mtls, origin_connection_limit]
   }
 
