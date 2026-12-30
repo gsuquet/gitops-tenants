@@ -43,7 +43,7 @@ jobs:
         with:
           persist-credentials: false
           repository: gsuquet/atrium
-          ref: 598d05d575e0e1d23fc04c4ddfcce66fdf785092593e952f6b0f226ba1f7f8d6
+          ref: 2ef0280a8f3f86bc2c490ef35d2549a880c6ba0f4fd8499a662f4800f4314506
           path: atrium
 
       - name: Install node
