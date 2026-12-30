@@ -13,9 +13,10 @@ With gitops-tenants you can deploy the applications of a tenant project to a clu
 folder `clusters/<cluster>/<tenant>/<project>/` holds the manifests of one tenant project, and the cluster's Argo CD
 syncs its `*.yaml` files into the namespace `<tenant>-<project>`, so a merge to `main` is a deployment.
 
-`platform.yaml`, `types/`, `people/` and `projects/` describe the platform and its projects. They say what is wanted, and no
+`platform.yaml`, `types/`, `people/`, `projects/` and `repositories/` describe the platform and its projects. They say what is wanted, and no
 tool's settings. The Terraform in [`cloudflare/`](cloudflare/) reads them to make the Workers, the storage, the
-addresses and the sign-in on Cloudflare. The code of a component comes from its own repository. You can write these files by hand, or with
+addresses and the sign-in on Cloudflare, and the repositories on GitHub with the key that each one deploys with. The code
+of a component comes from its own repository, which deploys itself. You can write these files by hand, or with
 [`gsuquet/atrium`](https://github.com/gsuquet/atrium): the platform works without it. No cluster reads them, and Argo CD
 only follows `clusters/`.
 
@@ -83,6 +84,7 @@ find clusters -mindepth 3 -maxdepth 3 -type d
     types/resources/<type>.yaml                     what storage a project can ask for, and who keeps it
     groups/<group>.yaml                             limits and rights of a group that owns projects
     people/<person>.yaml                            only for other limits or rights than everyone
+    repositories/<repository>.yaml                  a repository that GitHub does not have yet
     projects/<project>/project.yaml                 owner, members, privacy, where it runs
     projects/<project>/components/<component>.yaml  type, repository, where it runs
     projects/<project>/resources/<resource>.yaml    type, size, where it runs
@@ -105,17 +107,57 @@ find clusters -mindepth 3 -maxdepth 3 -type d
 
 ### Put a component online on Cloudflare
 
-1. Merge its files. The job `cloudflare` makes its Workers, storage, sign-in and address.
-2. Deploy the component from its own repository. Its settings, secrets and bindings stay with that deployment.
+1. Merge its files. When its code needs a new repository, add [the file of that repository](#repositories) in the same
+   pull request. The job `cloudflare` makes the repository, the Workers, the storage, the sign-in, the address and the
+   key of the deployment.
+2. Merge its code in its own repository, with a workflow that deploys it. Its settings, secrets and bindings stay with
+   that deployment.
 
 If Cloudflare refuses the address because the Worker has no code yet, the job fails for that address alone. Start it again
-after the first deployment. For the same reason, give an address that is already open to another component only once that
+after the first deployment, or wait for its next run. For the same reason, give an address that is already open to another component only once that
 one is deployed: the address closes before it opens again. The summary of the job shows the identifiers of the storage that a
 component binds, and the audience tag of each sign-in.
 
-If the deployment looks at the component afterwards, it needs a pass for the sign-in. Add the component to
-`checked_deployments` in `accounts/cloudflare` of infra, apply it, and add the identifier of the policy
-`deployment-<component>` to [`cloudflare/policies.auto.tfvars.json`](cloudflare/policies.auto.tfvars.json).
+### Repositories
+
+A component can use a repository that exists, alone or with the other components of its project. A repository that does not
+exist yet gets a file, `repositories/<repository>.yaml`, and Terraform makes it:
+
+```yaml
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Repository
+metadata:
+  name: blog
+spec:
+  description: What Sam writes.
+  visibility: public
+  checks:
+    - test
+```
+
+It starts with a first commit. `main` takes only signed commits, through a pull request whose `checks` pass, and GitHub
+Actions runs only actions pinned by commit. Without its file, the repository is archived: nothing deletes it. A repository
+without a file keeps its settings, except its environment `production`, which follows the rules below.
+
+Each repository of the GitHub account with a component that runs on Cloudflare gets this in its environment
+`production`, which lets in `main` alone:
+
+| Name | Kind | Value |
+|---|---|---|
+| `CLOUDFLARE_API_TOKEN` | Secret | A token that can change the Workers of its components, and make or delete none |
+| `ACCESS_CLIENT_ID`, `ACCESS_CLIENT_SECRET` | Secret | A pass for the sign-in of its components, to look at them after a deployment |
+| `CLOUDFLARE_ACCOUNT_ID` | Variable | The identifier of the account |
+
+The repository uses them in a job with `environment: production`. A project cannot use the repository of another one, and no
+component can use a repository of the platform. A repository elsewhere gets nothing: a person gives it its token.
+
+The token names the Workers alone, but Cloudflare checks no right on the storage that a Worker binds. So the code on
+`main` of any of these repositories can reach every database, bucket and cache of the account.
+
+On the free plan of GitHub, a private repository has no rules for `main` and no environment. The repository itself then holds
+the secrets, and a workflow on any of its branches can read them. With a paid plan, set `private_rules` in
+[`cloudflare/variables.tf`](cloudflare/variables.tf) to `true`. A private repository that has no file here needs that plan.
+Its name shows here in either case.
 
 ### Types
 
@@ -242,6 +284,9 @@ Nothing here can delete a Worker, or storage that holds data, so a component goe
 | Somebody deleted a Worker that is still wanted | Start the job `cloudflare`, and deploy the component only once it passes: the new Worker has no sign-in before that. |
 | The Terraform state is lost | The bucket keeps no older copy. Set `CLOUDFLARE_CHANGES` to `false`, and write an `import` block for everything that exists before the next run. |
 | Cloudflare says that a Worker exists already | It was deployed before its file was merged, or somebody deleted and deployed it again. No sign-in of a Worker changes until this is solved. Add its name to the set in [`cloudflare/imports.tf`](cloudflare/imports.tf), and take it out after the next run that passes. |
+| GitHub says that a repository exists already | It has no need of a file. Take the file out, or add an `import` block for it to [`cloudflare/imports.tf`](cloudflare/imports.tf). |
+| GitHub says that the environment, its rule or its variable exists already | Somebody made it by hand. Delete it on GitHub, and start the job `cloudflare`. |
+| A deployment cannot pass the sign-in any more | Its pass lasts one year. Replace `cloudflare_zero_trust_access_service_token.deployment["<repository>"]`. |
 | infra made a shared policy again | Its identifier is new. Copy it from the output `zero_trust_access_policy_ids` of `accounts/cloudflare` to [`cloudflare/policies.auto.tfvars.json`](cloudflare/policies.auto.tfvars.json). |
 | A file is not synced | Name it `*.yaml`: the Application includes only that pattern. |
 | The sync refuses a resource | Use a kind the AppProject allows, and leave `metadata.namespace` out or set it to the project namespace. |
@@ -263,9 +308,16 @@ limited to `main`, with these secrets:
 | Secret | Value |
 |---|---|
 | `CLOUDFLARE_ACCOUNT_ID` | The identifier of the account |
-| `CLOUDFLARE_API_TOKEN` | An account token with `Workers Scripts: Edit`, `D1: Edit`, `Access: Apps and Policies: Edit` and `Zone: Read`, and the rights of the other [storage](#storage-on-cloudflare) that is used |
+| `CLOUDFLARE_API_TOKEN` | An account token with `Workers Scripts: Edit`, `D1: Edit`, `Access: Apps and Policies: Edit`, `Access: Service Tokens: Edit`, `Account API Tokens: Edit` and `Zone: Read`, and the rights of the other [storage](#storage-on-cloudflare) that is used |
+| `REPOSITORIES_APP_ID`, `REPOSITORIES_APP_INSTALLATION_ID`, `REPOSITORIES_APP_KEY` | A GitHub App, its installation and its private key, with read and write access to `Administration`, `Environments`, `Secrets` and `Variables` |
 | `DATABASE_PASSWORDS`, `BASIN_CATALOG_TOKEN` | Only for the [storage](#storage-on-cloudflare) that needs them |
 | `STATE_ACCESS_KEY_ID`, `STATE_SECRET_ACCESS_KEY`, `STATE_ENDPOINT_URL` | The S3 credentials of the bucket `terraform-state-tenants`, from the outputs of `accounts/cloudflare` in infra |
+
+Install the GitHub App on the repositories of the tenants only, never on `infra`, `gitops-platform`, `gitops-tenants` or
+`helm-charts`. It gets access to each repository that it makes.
+
+A token that can make tokens is worth the whole account, so whoever changes what this job runs has the account.
+Keep the Terraform state out of the reach of every Worker, because it holds the key of every repository.
 
 Every check is a mise task of [`.mise/tasks/`](.mise/tasks/), with the tools pinned in
 [`.mise/config.toml`](.mise/config.toml) and its lockfile; `mise tasks` lists them. Run the same checks locally:

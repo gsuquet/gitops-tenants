@@ -1,7 +1,7 @@
 locals {
   previews = { for name, component in local.components : "${name}${local.previews_suffix}" => component }
   workers  = merge(local.previews, local.components)
-  checks   = { for name in keys(local.components) : name => compact([lookup(var.access_policies, "deployment-${name}", "")]) }
+  checks   = { for name, component in local.components : name => contains(keys(local.deployed), name) ? [cloudflare_zero_trust_access_policy.deployment[component.repository].id] : [] }
 }
 
 resource "cloudflare_worker" "component" {

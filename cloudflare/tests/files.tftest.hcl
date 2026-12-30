@@ -1,4 +1,5 @@
 mock_provider "cloudflare" {}
+mock_provider "github" {}
 
 override_resource {
   target = cloudflare_worker.component
@@ -6,7 +7,7 @@ override_resource {
 
 variables {
   account_id      = "0123456789abcdef0123456789abcdef"
-  access_policies = { internet-open = "everyone", household-standard = "people", owner-sensitive = "owner", deployment-admin = "check" }
+  access_policies = { internet-open = "everyone", household-standard = "people", owner-sensitive = "owner" }
 }
 
 run "it_reads_what_the_files_say" {

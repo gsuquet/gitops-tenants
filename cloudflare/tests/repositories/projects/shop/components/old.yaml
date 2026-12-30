@@ -1,0 +1,12 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Component
+metadata:
+  name: old
+spec:
+  type: web-app
+  repository: github.com/example/old
+  runs: cloudflare
+  retired:
+    by: lea
+    since: 2026-01-01
+    until: 2026-02-01

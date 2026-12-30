@@ -1,0 +1,8 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Component
+metadata:
+  name: mover
+spec:
+  type: web-app
+  repository: github.com/gsuquet/Infra
+  runs: cloudflare

@@ -1,0 +1,7 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Repository
+metadata:
+  name: infra
+spec:
+  description: Taken
+  visibility: public

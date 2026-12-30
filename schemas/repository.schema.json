@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A repository on GitHub that Terraform makes, with its rules",
+  "properties": {
+    "apiVersion": {
+      "const": "platform.gsuquet.com/v1alpha1"
+    },
+    "kind": {
+      "const": "Repository"
+    },
+    "metadata": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "description": "Name of the repository on GitHub",
+          "pattern": "^[a-z0-9]([a-z0-9-]{0,98}[a-z0-9])?$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "spec": {
+      "additionalProperties": false,
+      "properties": {
+        "checks": {
+          "description": "Jobs of GitHub Actions that must pass before a merge to main",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array",
+          "uniqueItems": true
+        },
+        "description": {
+          "maxLength": 350,
+          "minLength": 1,
+          "type": "string"
+        },
+        "visibility": {
+          "description": "Who can read the code. This file is public either way",
+          "enum": [
+            "private",
+            "public"
+          ]
+        }
+      },
+      "required": [
+        "description",
+        "visibility"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ],
+  "title": "Repository",
+  "type": "object"
+}

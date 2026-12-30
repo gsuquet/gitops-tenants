@@ -2,18 +2,19 @@ locals {
   previews_suffix = "-previews"
 
   folders = {
-    platform   = fileset(var.folder, "platform.yaml")
-    people     = fileset(var.folder, "people/*.yaml")
-    groups     = fileset(var.folder, "groups/*.yaml")
-    types      = fileset(var.folder, "types/{components,resources}/*.yaml")
-    projects   = fileset(var.folder, "projects/*/project.yaml")
-    components = fileset(var.folder, "projects/*/components/*.yaml")
-    resources  = fileset(var.folder, "projects/*/resources/*.yaml")
-    endpoints  = fileset(var.folder, "projects/*/endpoints/*.yaml")
-    releases   = fileset(var.folder, "projects/*/releases/*.yaml")
+    platform     = fileset(var.folder, "platform.yaml")
+    people       = fileset(var.folder, "people/*.yaml")
+    groups       = fileset(var.folder, "groups/*.yaml")
+    types        = fileset(var.folder, "types/{components,resources}/*.yaml")
+    projects     = fileset(var.folder, "projects/*/project.yaml")
+    components   = fileset(var.folder, "projects/*/components/*.yaml")
+    resources    = fileset(var.folder, "projects/*/resources/*.yaml")
+    endpoints    = fileset(var.folder, "projects/*/endpoints/*.yaml")
+    releases     = fileset(var.folder, "projects/*/releases/*.yaml")
+    repositories = fileset(var.folder, "repositories/*.yaml")
   }
   known = setunion(values(local.folders)...)
-  stray = setsubtract(fileset(var.folder, "{people,groups,projects,types}/**"), local.known)
+  stray = setsubtract(fileset(var.folder, "{people,groups,projects,repositories,types}/**"), local.known)
 
   read      = { for path in local.known : path => try(yamldecode(file("${var.folder}/${path}")), null) }
   files     = { for path, file in local.read : path => file if can(keys(file.spec)) }
@@ -39,18 +40,19 @@ locals {
 
   parts = {
     for path in setintersection(keys(local.files), setunion(local.folders.components, local.folders.resources, local.folders.endpoints, local.folders.releases)) : path => {
-      name      = local.file_name[path]
-      project   = split("/", path)[1]
-      runs      = try(local.files[path].spec.runs, "")
-      type      = try(coalesce(tostring(local.files[path].spec.type)), "")
-      to        = try(local.files[path].spec.to, "")
-      open_to   = try(local.files[path].spec.openTo, "nobody")
-      retired   = try(local.files[path].spec.retired, null)
-      uses      = try(tolist(local.files[path].spec.uses), [])
-      sized     = can(local.files[path].spec.gigabytes)
-      image     = try(tostring(local.files[path].spec.image), null)
-      reach     = try(local.files[path].spec.provider.cloudflare.hyperdrive, null)
-      type_file = "types/${split("/", path)[2]}/${try(coalesce(tostring(local.files[path].spec.type)), "")}.yaml"
+      name       = local.file_name[path]
+      project    = split("/", path)[1]
+      runs       = try(local.files[path].spec.runs, "")
+      type       = try(coalesce(tostring(local.files[path].spec.type)), "")
+      to         = try(local.files[path].spec.to, "")
+      open_to    = try(local.files[path].spec.openTo, "nobody")
+      retired    = try(local.files[path].spec.retired, null)
+      uses       = try(tolist(local.files[path].spec.uses), [])
+      sized      = can(local.files[path].spec.gigabytes)
+      image      = try(tostring(local.files[path].spec.image), null)
+      reach      = try(local.files[path].spec.provider.cloudflare.hyperdrive, null)
+      repository = try(regex("^(?:https://)?github\\.com/${lower(var.github_owner)}/([^/]+?)(?:\\.git)?/?$", lower(local.files[path].spec.repository))[0], null)
+      type_file  = "types/${split("/", path)[2]}/${try(coalesce(tostring(local.files[path].spec.type)), "")}.yaml"
     }
   }
 

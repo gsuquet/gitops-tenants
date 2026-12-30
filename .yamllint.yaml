@@ -11,6 +11,7 @@ rules:
       /people/
       /groups/
       /projects/
+      /repositories/
       /types/
       /cloudflare/**/tests/*/
   line-length:

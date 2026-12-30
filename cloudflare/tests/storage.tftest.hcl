@@ -1,4 +1,5 @@
 mock_provider "cloudflare" {}
+mock_provider "github" {}
 
 variables {
   account_id      = "0123456789abcdef0123456789abcdef"

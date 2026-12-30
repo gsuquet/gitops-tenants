@@ -32,3 +32,17 @@ variable "access_policies" {
   type        = map(string)
   nullable    = false
 }
+
+variable "github_owner" {
+  description = "GitHub account that owns the repositories of the tenants"
+  type        = string
+  default     = "gsuquet"
+  nullable    = false
+}
+
+variable "private_rules" {
+  description = "The plan of the GitHub account has rules and environments for private repositories"
+  type        = bool
+  default     = false
+  nullable    = false
+}

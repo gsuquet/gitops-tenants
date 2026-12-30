@@ -1,0 +1,8 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Component
+metadata:
+  name: notes
+spec:
+  type: web-app
+  repository: github.com/example/notes
+  runs: cloudflare

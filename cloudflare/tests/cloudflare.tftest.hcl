@@ -1,4 +1,5 @@
 mock_provider "cloudflare" {}
+mock_provider "github" {}
 
 override_resource {
   target = cloudflare_worker.component
@@ -6,7 +7,7 @@ override_resource {
 
 variables {
   account_id      = "0123456789abcdef0123456789abcdef"
-  access_policies = { internet-open = "everyone", household-standard = "people", owner-sensitive = "owner", deployment-admin = "check" }
+  access_policies = { internet-open = "everyone", household-standard = "people", owner-sensitive = "owner" }
 }
 
 run "it_opens_what_the_files_open" {
@@ -20,13 +21,13 @@ run "it_opens_what_the_files_open" {
   }
 
   assert {
-    condition     = alltrue([for name, door in cloudflare_zero_trust_access_application.worker : [for destination in door.destinations : "${destination.type} ${destination.worker_id}"] == ["worker ${cloudflare_worker.component[name].id}"] && join(" ", door.policies[*].id) == (name == "admin" ? "owner check" : "owner")])
-    error_message = "Only the owner may pass the sign-in of a Worker, and the check of its deployment if it has one."
+    condition     = alltrue([for name, door in cloudflare_zero_trust_access_application.worker : [for destination in door.destinations : "${destination.type} ${destination.worker_id}"] == ["worker ${cloudflare_worker.component[name].id}"] && join(" ", door.policies[*].id) == "owner"])
+    error_message = "Only the owner may pass the sign-in of a Worker that nothing here deploys."
   }
 
   assert {
     condition = { for address, door in cloudflare_zero_trust_access_application.address : address => "${door.destinations[0].uri} ${join(" ", door.policies[*].id)}" } == {
-      "admin.example.com" = "admin.example.com owner check"
+      "admin.example.com" = "admin.example.com owner"
       "example.com"       = "example.com everyone"
       "team.example.com"  = "team.example.com people"
     }
