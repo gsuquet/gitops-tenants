@@ -6,7 +6,7 @@ set -euo pipefail
 # shellcheck source=SCRIPTDIR/../_lib/common.sh
 source .mise/tasks/_lib/common.sh
 
-require git jq jsonschema terraform
+require git jq jsonschema tofu
 
 copy="$(mktemp -d)"
 trap 'rm -rf "$copy"' EXIT

@@ -2,10 +2,57 @@ mock_provider "cloudflare" {}
 mock_provider "github" {}
 
 override_resource {
-  target = cloudflare_worker.component
+  target = cloudflare_worker.component["back"]
+  values = { id = "worker-back" }
+}
+
+override_resource {
+  target = cloudflare_worker.component["front"]
+  values = { id = "worker-front" }
+}
+
+override_resource {
+  target = cloudflare_worker.component["notes"]
+  values = { id = "worker-notes" }
+}
+
+override_resource {
+  target = cloudflare_worker.component["till"]
+  values = { id = "worker-till" }
+}
+
+override_resource {
+  target = cloudflare_zero_trust_access_policy.deployment["notes"]
+  values = { id = "pass-notes" }
+}
+
+override_resource {
+  target = cloudflare_account_token.deployment["notes"]
+  values = { value = "key-notes" }
+}
+
+override_resource {
+  target = cloudflare_zero_trust_access_policy.deployment["shop"]
+  values = { id = "pass-shop" }
+}
+
+override_resource {
+  target = cloudflare_account_token.deployment["shop"]
+  values = { value = "key-shop" }
+}
+
+override_resource {
+  target = cloudflare_zero_trust_access_policy.deployment["till"]
+  values = { id = "pass-till" }
+}
+
+override_resource {
+  target = cloudflare_account_token.deployment["till"]
+  values = { value = "key-till" }
 }
 
 variables {
+  is_test         = true
   account_id      = "0123456789abcdef0123456789abcdef"
   access_policies = { internet-open = "everyone", household-standard = "people", owner-sensitive = "owner" }
   folder          = "tests/repositories"
@@ -15,7 +62,7 @@ variables {
 run "it_makes_the_repositories_that_have_a_file" {
   assert {
     condition     = { for name, repository in github_repository.tenant : name => repository.visibility } == { next = "public", notes = "private", shop = "public" }
-    error_message = "Terraform must make the repositories of repositories/, and no other."
+    error_message = "OpenTofu must make the repositories of repositories/, and no other."
   }
 
   assert {
@@ -38,7 +85,7 @@ run "each_repository_gets_a_key_for_its_own_workers" {
   assert {
     condition = { for name, token in cloudflare_account_token.deployment : name => jsondecode(token.policies[0].resources) } == {
       for name, workers in { notes                                    = ["notes"], shop = ["back", "front"], till = ["till"] } : name => {
-        "com.cloudflare.api.account.0123456789abcdef0123456789abcdef" = { for worker in workers : "com.cloudflare.edge.worker.script.${cloudflare_worker.component[worker].id}" => "*" }
+        "com.cloudflare.api.account.0123456789abcdef0123456789abcdef" = { for worker in workers : "com.cloudflare.edge.worker.script.worker-${worker}" => "*" }
       }
     }
     error_message = "A key must name the Workers of its repository, and nothing else."
@@ -62,7 +109,7 @@ run "only_main_can_use_the_key" {
   }
 
   assert {
-    condition     = nonsensitive(github_actions_environment_secret.deployment["shop/CLOUDFLARE_API_TOKEN"].value == cloudflare_account_token.deployment["shop"].value)
+    condition     = nonsensitive(github_actions_environment_secret.deployment["shop/CLOUDFLARE_API_TOKEN"].value) == "key-shop"
     error_message = "A repository must get its own key."
   }
 
@@ -77,19 +124,19 @@ run "a_deployment_passes_the_sign_in_of_its_own_components" {
     condition = {
       for name, door in cloudflare_zero_trust_access_application.worker : name => join(" ", door.policies[*].id) if !endswith(name, "-previews")
       } == {
-      back  = "owner ${cloudflare_zero_trust_access_policy.deployment["shop"].id}"
-      front = "owner ${cloudflare_zero_trust_access_policy.deployment["shop"].id}"
-      notes = "owner ${cloudflare_zero_trust_access_policy.deployment["notes"].id}"
+      back  = "owner pass-shop"
+      front = "owner pass-shop"
+      notes = "owner pass-notes"
       old   = ""
       other = "owner"
       stock = "owner"
-      till  = "owner ${cloudflare_zero_trust_access_policy.deployment["till"].id}"
+      till  = "owner pass-till"
     }
     error_message = "A pass must open the components of its repository, and no other."
   }
 
   assert {
-    condition     = join(" ", cloudflare_zero_trust_access_application.address["front.example.com"].policies[*].id) == "owner ${cloudflare_zero_trust_access_policy.deployment["shop"].id}"
+    condition     = join(" ", cloudflare_zero_trust_access_application.address["front.example.com"].policies[*].id) == "owner pass-shop"
     error_message = "A pass must open the addresses of its components too."
   }
 }

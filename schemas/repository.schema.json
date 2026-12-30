@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A repository on GitHub that Terraform makes, with its rules",
+  "description": "A repository on GitHub that OpenTofu makes, with its rules",
   "properties": {
     "apiVersion": {
       "const": "platform.gsuquet.com/v1alpha1"

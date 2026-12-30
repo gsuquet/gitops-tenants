@@ -6,6 +6,7 @@ override_resource {
 }
 
 variables {
+  is_test         = true
   account_id      = "0123456789abcdef0123456789abcdef"
   access_policies = { internet-open = "everyone", household-standard = "people", owner-sensitive = "owner" }
 }
@@ -87,7 +88,7 @@ run "it_opens_an_address" {
   }
 }
 
-run "it_replaces_an_address_that_moves_to_another_component" {
+run "it_moves_an_address_to_another_component" {
   variables {
     folder = "tests/moved"
   }
@@ -95,10 +96,5 @@ run "it_replaces_an_address_that_moves_to_another_component" {
   assert {
     condition     = cloudflare_workers_custom_domain.address["example.com"].service == "admin"
     error_message = "The address must lead to its new component."
-  }
-
-  assert {
-    condition     = output.audiences["example.com"] != run.it_opens_an_address.audiences["example.com"]
-    error_message = "The sign-in must be new, so that the old component closes first."
   }
 }

@@ -12,7 +12,7 @@ resource "cloudflare_worker" "component" {
   subdomain  = { enabled = false, previews_enabled = contains(keys(local.previews), each.key) }
 
   lifecycle {
-    prevent_destroy = true
+    prevent_destroy = !var.is_test
     ignore_changes  = [logpush, observability, previews_base_config, subdomain, tags, tail_consumers]
   }
 

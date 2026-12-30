@@ -17,7 +17,7 @@ Read [`README.md`](README.md) before structural changes.
   wanted, never the settings of a tool, except what only one provider needs, under `provider`, and what a type
   `makes`. A type is plain data, never a template. A project is a domain, named after its purpose and never after a
   repository.
-* Terraform is read-only for agents: only `mise run lint:terraform`, `mise run lint:projects` and
+* OpenTofu is read-only for agents: only `mise run lint:terraform`, `mise run lint:projects` and
   `mise run test:projects`, which need no key.
   Never `apply`, `destroy`, `import`, `state` or anything that reads remote state or calls Cloudflare or GitHub.
   `cloudflare/` has no Kubernetes or Helm provider: a cluster fetches its state from Git.
