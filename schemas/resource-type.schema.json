@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A type of storage, and the places that can keep it",
+  "properties": {
+    "apiVersion": {
+      "const": "platform.gsuquet.com/v1alpha1"
+    },
+    "kind": {
+      "const": "ResourceType"
+    },
+    "metadata": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "pattern": "^[a-z0-9]([a-z0-9-]{0,52}[a-z0-9])?$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "spec": {
+      "additionalProperties": false,
+      "properties": {
+        "hint": {
+          "description": "What it is for, in one sentence",
+          "minLength": 1,
+          "type": "string"
+        },
+        "keeper": {
+          "description": "The place that keeps every new one. Without it, the cheapest close to what uses it",
+          "minLength": 1,
+          "type": "string"
+        },
+        "loss": {
+          "description": "What can be lost. Without it, the type keeps data: it is backed up where the place can, and kept for some days after it is retired",
+          "minLength": 1,
+          "type": "string"
+        },
+        "name": {
+          "description": "What people call it",
+          "minLength": 1,
+          "type": "string"
+        },
+        "order": {
+          "description": "Its position when somebody chooses a type",
+          "maximum": 1000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "places": {
+          "additionalProperties": {
+            "additionalProperties": false,
+            "properties": {
+              "backups": {
+                "description": "Whether it is backed up there, when that differs from the place",
+                "type": "boolean"
+              },
+              "cost": {
+                "description": "Price of one, each month",
+                "minimum": 0,
+                "type": "number"
+              },
+              "largest": {
+                "description": "The most gigabytes that one can hold",
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              "makes": {
+                "description": "What makes it there, for the tool that does. For Cloudflare, cloudflare/checks.tf lists what Terraform can make",
+                "minLength": 1,
+                "type": "string"
+              },
+              "speaks": {
+                "description": "What the code needs to talk to it",
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "cost"
+            ],
+            "type": "object"
+          },
+          "description": "The places of platform.yaml that offer it",
+          "minProperties": 1,
+          "type": "object"
+        },
+        "settings": {
+          "additionalProperties": false,
+          "description": "What a project can choose",
+          "minProperties": 1,
+          "properties": {
+            "gigabytes": {
+              "additionalProperties": false,
+              "properties": {
+                "sizes": {
+                  "items": {
+                    "exclusiveMinimum": 0,
+                    "type": "number"
+                  },
+                  "minItems": 1,
+                  "type": "array",
+                  "uniqueItems": true
+                },
+                "usual": {
+                  "description": "The size of one that is made together with a component. Without it, none is made that way",
+                  "exclusiveMinimum": 0,
+                  "type": "number"
+                }
+              },
+              "required": [
+                "sizes"
+              ],
+              "type": "object"
+            }
+          },
+          "type": "object"
+        },
+        "suffix": {
+          "description": "End of the name that a new one gets, after that of its project or component",
+          "pattern": "^[a-z0-9]([a-z0-9-]{0,8}[a-z0-9])?$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "hint",
+        "name",
+        "order",
+        "suffix"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ],
+  "title": "ResourceType",
+  "type": "object"
+}

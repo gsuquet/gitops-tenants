@@ -1,0 +1,8 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Component
+metadata:
+  name: notes
+spec:
+  type: web-app
+  image: images.example.com/lea/notes:1.0.0
+  runs: home

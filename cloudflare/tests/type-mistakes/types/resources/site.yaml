@@ -1,0 +1,10 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: ResourceType
+metadata:
+  name: site
+spec:
+  name: Site
+  hint: For a test.
+  order: 5
+  suffix: site
+  loss: It can be lost

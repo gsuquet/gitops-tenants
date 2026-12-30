@@ -1,0 +1,20 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: ResourceType
+metadata:
+  name: database
+spec:
+  name: Database
+  hint: For data your components read and change.
+  order: 1
+  suffix: db
+  settings:
+    gigabytes:
+      sizes: [1, 5, 20]
+      usual: 1
+  places:
+    cloudflare:
+      cost: 0
+      largest: 0.5
+      speaks: SQLite
+      backups: true
+      makes: d1

@@ -99,7 +99,7 @@ run "it_refuses_what_it_does_not_make" {
   expect_failures = [terraform_data.files]
 
   assert {
-    condition     = local.mistakes == ["projects/shop/resources/news.yaml: Terraform makes no event-stream on cloudflare yet."]
+    condition     = local.mistakes == ["types/resources/event-stream.yaml: Terraform makes artifacts, basin, d1, kv, queues, r2 on cloudflare, and no k2."]
     error_message = "Only the event stream is a mistake, and the mistakes are: ${join(" ", local.mistakes)}"
   }
 }
@@ -119,6 +119,49 @@ run "it_names_each_mistake_of_the_storage" {
       "projects/shop/resources/mail.yaml: only a database that runs elsewhere can have hyperdrive.",
       "projects/shop/resources/near.yaml: only a database that runs elsewhere can have hyperdrive.",
       "projects/house/resources/diary.yaml: house stays at home, so Cloudflare cannot reach it.",
+    ]
+    error_message = "The mistakes are:\n${join("\n", local.mistakes)}"
+  }
+}
+
+run "it_names_each_mistake_of_the_types" {
+  command = plan
+
+  variables {
+    folder = "tests/type-mistakes"
+  }
+
+  expect_failures = [terraform_data.files]
+
+  assert {
+    condition = local.mistakes == [
+      "types/notes.yaml: no file belongs here.",
+      "projects/shop/components/robot.yaml: types/components/robot.yaml is missing.",
+      "projects/shop/resources/photos.yaml: cloudflare offers no file-storage.",
+      "projects/shop/resources/mail.yaml: queue has no size to choose.",
+      "site: two types have this name.",
+      "types/resources/database.yaml: platform.yaml has no place moon.",
+      "types/resources/cache.yaml: Terraform makes artifacts, basin, d1, kv, queues, r2 on cloudflare, and no other thing.",
+    ]
+    error_message = "The mistakes are:\n${join("\n", local.mistakes)}"
+  }
+}
+
+run "it_names_each_mistake_of_the_releases" {
+  command = plan
+
+  variables {
+    folder = "tests/releases"
+  }
+
+  expect_failures = [terraform_data.files]
+
+  assert {
+    condition = local.mistakes == [
+      "projects/shop/releases/gone.yaml: shop has no component gone.",
+      "projects/shop/releases/site.yaml: site runs on cloudflare, which runs no image, so its version comes from its deployment.",
+      "projects/shop/releases/notes.yaml: it runs images.example.com/lea/notes, but projects/shop/components/notes.yaml says images.example.com/lea/notes:1.0.0. Only the release has a version.",
+      "projects/shop/releases/other.yaml: it runs images.example.com/mia/other, but projects/shop/components/other.yaml says images.example.com/lea/other. Only the release has a version.",
     ]
     error_message = "The mistakes are:\n${join("\n", local.mistakes)}"
   }

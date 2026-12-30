@@ -1,0 +1,12 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: ResourceType
+metadata:
+  name: file-storage
+spec:
+  name: File-storage
+  hint: For a test.
+  order: 2
+  suffix: files
+  places:
+    elsewhere:
+      cost: 0

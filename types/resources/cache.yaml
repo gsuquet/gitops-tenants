@@ -1,0 +1,10 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: ResourceType
+metadata:
+  name: cache
+spec:
+  name: Cache
+  hint: For answers you want fast. It can be lost.
+  order: 4
+  suffix: cache
+  loss: It can be lost

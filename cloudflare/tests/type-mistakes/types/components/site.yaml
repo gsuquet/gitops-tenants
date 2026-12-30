@@ -1,0 +1,9 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: ComponentType
+metadata:
+  name: site
+spec:
+  name: Site
+  hint: For a test.
+  order: 1
+  answers: true

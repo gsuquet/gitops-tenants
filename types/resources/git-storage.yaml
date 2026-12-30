@@ -1,0 +1,12 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: ResourceType
+metadata:
+  name: git-storage
+spec:
+  name: Git storage
+  hint: For files that keep their whole history.
+  order: 7
+  suffix: git
+  settings:
+    gigabytes:
+      sizes: [1, 5, 20]

@@ -1,0 +1,11 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Resource
+metadata:
+  name: photos
+spec:
+  type: file-storage
+  runs: cloudflare
+  retired:
+    by: lea
+    since: "2026-12-01"
+    until: "2026-12-31"

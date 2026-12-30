@@ -1,0 +1,15 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: ComponentType
+metadata:
+  name: web-app
+spec:
+  name: Web app
+  hint: People open it in a browser.
+  order: 1
+  answers: true
+  places:
+    cloudflare:
+      cost: 0
+      makes: worker
+    home:
+      cost: 0

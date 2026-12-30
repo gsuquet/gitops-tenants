@@ -1,0 +1,14 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: ResourceType
+metadata:
+  name: queue
+spec:
+  name: Queue
+  hint: For a test.
+  order: 1
+  suffix: queue
+  loss: It can be lost
+  places:
+    cloudflare:
+      cost: 0
+      makes: queues

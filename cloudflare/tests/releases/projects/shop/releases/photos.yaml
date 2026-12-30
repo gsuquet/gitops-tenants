@@ -1,0 +1,6 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Release
+metadata:
+  name: photos
+spec:
+  image: images.example.com:5000/lea/photos:2.0.1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef

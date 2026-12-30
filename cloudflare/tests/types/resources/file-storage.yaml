@@ -1,0 +1,17 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: ResourceType
+metadata:
+  name: file-storage
+spec:
+  name: File storage
+  hint: For photos, documents and other files.
+  order: 2
+  suffix: files
+  settings:
+    gigabytes:
+      sizes: [1, 5, 20]
+      usual: 10
+  places:
+    cloudflare:
+      cost: 0
+      makes: r2
