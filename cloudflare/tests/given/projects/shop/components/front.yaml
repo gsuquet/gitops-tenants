@@ -1,0 +1,16 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Component
+metadata:
+  name: front
+spec:
+  type: web-app
+  repository: github.com/example/front
+  runs: cloudflare
+  uses:
+    - drafts
+    - ledger
+    - mail
+    - orders
+    - photos
+    - prices
+    - visits

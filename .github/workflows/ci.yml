@@ -221,12 +221,12 @@ jobs:
           persist-credentials: false
           fetch-depth: 2
 
-      - name: Install jsonschema opentofu
+      - name: Install jsonschema node opentofu
         uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
           cache: false
           minimum_release_age: 3d
-          install_args: jsonschema opentofu
+          install_args: jsonschema node opentofu
 
       - name: Check the project files, and that the change loses nothing
         env:
@@ -235,6 +235,9 @@ jobs:
 
       - name: Test that the check refuses to lose something
         run: mise run test:projects
+
+      - name: Test that the check of the storage finds what the files do not give
+        run: mise run test:storage
 
       - name: Test the rules on example files, then on the files of this repository
         run: mise run lint:terraform

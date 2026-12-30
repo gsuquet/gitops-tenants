@@ -27,3 +27,8 @@ output "without_secret" {
   description = "Resources that are not made, because their password or the token of Basin is missing"
   value       = local.without_secret
 }
+
+output "given" {
+  description = "What the files let each Worker bind, keyed by its name and by the kind of the binding, and the identifier of each storage, keyed by kind and name"
+  value       = { workers = local.given, ids = local.made_ids }
+}
