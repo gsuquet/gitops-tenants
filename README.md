@@ -103,8 +103,8 @@ mise run clusters:render --out /tmp/rendered
 1. Change the files of a project folder on a branch and open a pull request.
    The summary of the check `clusters` shows what changes on each cluster.
 2. Squash merge once the checks pass. The job `clusters` brings the branch `clusters` up to date. Argo CD syncs it, prunes
-   the objects whose files were removed and reverts changes made by hand in the cluster. Nobody else writes to that branch:
-   the next run undoes what they change.
+   the objects whose files were removed and reverts changes made by hand in the cluster. Write nothing else to that branch:
+   Argo CD would deploy it without a review, until the next run undoes it.
 
 ### Put a component online on Cloudflare
 
