@@ -81,7 +81,7 @@ const answering = (answers) => async (address, { headers }) => {
   const { status, answer } = found
     ? { status: 200, answer: { success: true, ...(Array.isArray(found) ? list(found, Number(searchParams.get("page"))) : { result: found }) } }
     : (refusals[path] ?? refusal(10000));
-  return { status, json: async () => answer };
+  return Response.json(answer, { status });
 };
 
 const check = async (answers) => {
@@ -261,20 +261,29 @@ test("it fails when Cloudflare refuses the list of the Workers", async () => {
   await assert.rejects(check({ "workers/durable_objects/namespaces": [] }), /workers\/workers: Cloudflare refused/);
 });
 
+const replying = (...replies) =>
+  cloudflare({
+    account: "an-account",
+    token: "a-key",
+    wait: async () => {},
+    fetch: async () => {
+      const { status = 200, ...answer } = replies.shift();
+      return Response.json({ success: true, ...answer }, { status });
+    },
+  });
+
 test("it reads each page, with a total or without", async () => {
-  const pages = (result_info, ...results) =>
-    cloudflare({ account: "a", token: "b", fetch: async () => ({ status: 200, json: async () => ({ success: true, result: results.shift(), result_info }) }) }).all("x");
   const [one, two] = [{ id: "1" }, { id: "2" }];
-  assert.deepEqual(await pages({ total_count: 2 }, [one], [two]), [one, two]);
-  assert.deepEqual(await pages(undefined, [one], [two], []), [one, two]);
-  assert.deepEqual(await pages(undefined, [one], [one]), [one]);
-  await assert.rejects(pages({ total_count: 2 }, [one], []), /gave 1 of 2/);
-  await assert.rejects(pages(undefined, { items: [] }), /gave no list/);
+  const result_info = { total_count: 2 };
+  assert.deepEqual(await replying({ result: [one], result_info }, { result: [two], result_info }).all("x"), [one, two]);
+  assert.deepEqual(await replying({ result: [one] }, { result: [two] }, { result: [] }).all("x"), [one, two]);
+  assert.deepEqual(await replying({ result: [one] }, { result: [one] }).all("x"), [one]);
+  await assert.rejects(replying({ result: [one], result_info }, { result: [], result_info }).all("x"), /gave 1 of 2/);
+  await assert.rejects(replying({ result: { items: [] } }).all("x"), /gave no list/);
 });
 
 test("it says when Cloudflare gives nothing", async () => {
-  const api = cloudflare({ account: "a", token: "b", fetch: async () => ({ status: 200, json: async () => ({ success: true, result: null }) }) });
-  await assert.rejects(api.one("x"), /gave no answer/);
+  await assert.rejects(replying({ result: null }).one("x"), /gave no answer/);
 });
 
 test("it says when a Worker runs without a deployment", async () => {
@@ -284,15 +293,8 @@ test("it says when a Worker runs without a deployment", async () => {
 });
 
 test("it asks again when Cloudflare fails once, and no more", async () => {
-  const api = (...statuses) =>
-    cloudflare({
-      account: "a",
-      token: "b",
-      fetch: async () => ({ status: statuses.shift(), json: async () => ({ success: true, result: { id: "1" } }) }),
-      wait: async () => {},
-    });
-  assert.deepEqual(await api(503, 200).one("x"), { id: "1" });
-  await assert.rejects(api(503, 429).one("x"), /x: Cloudflare failed with 429/);
+  assert.deepEqual(await replying({ status: 503 }, { result: { id: "1" } }).one("x"), { id: "1" });
+  await assert.rejects(replying({ status: 503 }, { status: 429 }).one("x"), /x: Cloudflare failed with 429/);
 });
 
 test("it says when Cloudflare leaves out a Worker of the files", async () => {
@@ -324,7 +326,7 @@ test("the program fails when it names something, and passes when it does not", a
         `const answers = ${JSON.stringify(answers)};
         globalThis.fetch = async (address) => {
           const result = answers[new URL(address).pathname.replace("/client/v4/accounts/an-account/", "")];
-          return { status: 200, json: async () => ({ success: true, result, result_info: { total_count: result.length } }) };
+          return Response.json({ success: true, result, result_info: { total_count: result.length } });
         };`,
       );
       return spawnSync(

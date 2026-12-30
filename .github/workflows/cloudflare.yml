@@ -30,6 +30,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: cloudflare
+    outputs:
+      made: ${{ steps.make.outcome }}
     permissions:
       contents: read
     env:
@@ -51,6 +53,7 @@ jobs:
           install_args: opentofu
 
       - name: Make on Cloudflare what the files ask for
+        id: make
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.STATE_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.STATE_SECRET_ACCESS_KEY }}
@@ -96,6 +99,10 @@ jobs:
     environment: cloudflare
     permissions:
       contents: read
+    env:
+      AWS_ENDPOINT_URL_S3: ${{ secrets.STATE_ENDPOINT_URL }}
+      TF_IN_AUTOMATION: "true"
+      TF_INPUT: "false"
     steps:
       - name: Check out the newest files
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -114,9 +121,6 @@ jobs:
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.STATE_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.STATE_SECRET_ACCESS_KEY }}
-          AWS_ENDPOINT_URL_S3: ${{ secrets.STATE_ENDPOINT_URL }}
-          TF_IN_AUTOMATION: "true"
-          TF_INPUT: "false"
           TF_VAR_state_encryption_key: ${{ secrets.STATE_ENCRYPTION_KEY }}
         run: |
           : "${TF_VAR_state_encryption_key:?the secret STATE_ENCRYPTION_KEY is missing}"
@@ -124,7 +128,7 @@ jobs:
           tofu -chdir=cloudflare output -json given > "$RUNNER_TEMP/given.json"
 
       - name: Say that the comparison may be with older files
-        if: needs.cloudflare.result != 'success'
+        if: needs.cloudflare.outputs.made != 'success'
         run: echo "::warning::The job cloudflare did not pass, so this may compare with the files of an earlier run"
 
       - name: Fail when a Worker reaches other storage

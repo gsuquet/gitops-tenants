@@ -227,8 +227,9 @@ Worker of the account with the files, and fails with the names of what they do n
 * A component may bind the storage in its `uses`. It may call the components of its project, and those with an endpoint
   open to `projects` or `internet`. It may reach the Durable Objects and the workflows of its project.
 * The Worker of its previews, and a Worker that no file names, may bind no storage and call no other Worker.
-* A kind of binding that the job cannot compare counts as storage, such as `ai`, which also opens AI Search. When a
-  component needs one, a person first decides that it may, and adds it to [`checks/storage.mjs`](checks/storage.mjs).
+* A kind of binding that the job cannot compare counts as storage, such as `ai`, which also opens AI Search. Before a
+  component needs one, teach [`checks/storage.mjs`](checks/storage.mjs) to compare it, and let
+  [`cloudflare/given.tf`](cloudflare/given.tf) say which component may have it.
 
 The job looks at the versions that run, those of the last 24 hours, those with an open address of their own, and the latest
 deployment of each preview. It finds and does not prevent: a component had the storage until then. To solve a failure,

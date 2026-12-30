@@ -1,6 +1,6 @@
 output "databases" {
   description = "Identifiers of the databases, keyed by name, for the wrangler.jsonc of the component that uses them"
-  value       = { for name, database in cloudflare_d1_database.resource : name => database.uuid }
+  value       = local.made_ids.d1
 }
 
 output "audiences" {
@@ -10,17 +10,17 @@ output "audiences" {
 
 output "caches" {
   description = "Identifiers of the caches, keyed by name"
-  value       = { for name, cache in cloudflare_workers_kv_namespace.resource : name => cache.id }
+  value       = local.made_ids.kv_namespace
 }
 
 output "connections" {
   description = "Identifiers of the Hyperdrive connections to the databases that run elsewhere, keyed by name"
-  value       = { for name, connection in cloudflare_hyperdrive_config.resource : name => connection.id }
+  value       = local.made_ids.hyperdrive
 }
 
 output "streams" {
   description = "Identifiers of the streams that bring events to the analytics, keyed by name"
-  value       = { for name, stream in cloudflare_pipeline_stream.resource : name => stream.id }
+  value       = local.made_ids.pipelines
 }
 
 output "without_secret" {
