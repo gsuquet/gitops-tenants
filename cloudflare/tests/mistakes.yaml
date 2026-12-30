@@ -8,6 +8,7 @@
 - "shop.example.com: two projects have this address."
 - "projects/shop/components/moon.yaml: platform.yaml has no place moon."
 - "projects/shop/components/timer.yaml: cloudflare offers no scheduled-task."
+- "projects/shop/components/a-name-with-no-room-for-the-end-of-the-preview.yaml: it can have 45 characters at most."
 - "projects/house/components/heating.yaml: house stays at home, so nothing of it can run on cloudflare."
 - "projects/shop/endpoints/gone.example.com.yaml: shop has no component gone."
 - "projects/shop/components/site.yaml: shop has no resource nothing."

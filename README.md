@@ -106,7 +106,8 @@ find clusters -mindepth 3 -maxdepth 3 -type d
 2. Deploy the component from its own repository. Its settings, secrets and bindings stay with that deployment.
 
 If Cloudflare refuses the address because the Worker has no code yet, the job fails for that address alone. Start it again
-after the first deployment. The summary of the job shows the identifiers of the databases, and the audience tag of each
+after the first deployment. For the same reason, give an address that is already open to another component only once that
+one is deployed: the address closes before it opens again. The summary of the job shows the identifiers of the databases, and the audience tag of each
 sign-in.
 
 If the deployment looks at the component afterwards, it needs a pass for the sign-in. Add the component to
@@ -132,6 +133,7 @@ Nothing here can delete a Worker or a database, so a component goes in three ste
 | Terraform cannot destroy a Worker or a database | A component or a resource lost its file, or moved to another place, while it was still on Cloudflare. Bring the file back, or follow [Remove a component](#remove-a-component). |
 | Somebody deleted a Worker that is still wanted | Start the job `cloudflare`, and deploy the component only once it passes: the new Worker has no sign-in before that. |
 | The Terraform state is lost | The bucket keeps no older copy. Set `CLOUDFLARE_CHANGES` to `false`, and write an `import` block for everything that exists before the next run. |
+| Cloudflare says that a Worker exists already | It was deployed before its file was merged, or somebody deleted and deployed it again. No sign-in of a Worker changes until this is solved. Add its name to the set in [`cloudflare/imports.tf`](cloudflare/imports.tf), and take it out after the next run that passes. |
 | infra made a shared policy again | Its identifier is new. Copy it from the output `zero_trust_access_policy_ids` of `accounts/cloudflare` to [`cloudflare/policies.auto.tfvars.json`](cloudflare/policies.auto.tfvars.json). |
 | A file is not synced | Name it `*.yaml`: the Application includes only that pattern. |
 | The sync refuses a resource | Use a kind the AppProject allows, and leave `metadata.namespace` out or set it to the project namespace. |

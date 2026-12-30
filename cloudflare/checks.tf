@@ -17,6 +17,7 @@ locals {
     [for path, part in local.runs : "${path}: platform.yaml has no place ${part.runs}." if part.place == null],
     [for path, part in local.runs : "${path}: ${part.runs} offers no ${part.type}." if part.place != null && !part.is_retired && !contains(keys(try(part.place.offers, {})), part.type)],
     [for path, part in local.runs : "${path}: Terraform makes no ${part.type} on ${part.runs} yet." if part.runs == "cloudflare" && contains(local.folders.resources, path) && part.type != "database"],
+    [for path in local.folders.components : "${path}: it can have 45 characters at most." if length(local.file_name[path]) > 45 && try(local.runs[path].runs, "") == "cloudflare"],
     [for path, part in local.runs : "${path}: ${part.project} stays at home, so nothing of it can run on ${part.runs}." if !part.is_retired && try(local.projects[part.project].privacy, null) == "home" && part.place != null && !try(part.place.home, false)],
     [for path, endpoint in local.endpoints : "${path}: ${endpoint.project} has no component ${endpoint.to}." if !contains(local.folders.components, endpoint.component)],
     flatten([for path, part in local.runs : [for used in part.uses : "${path}: ${part.project} has no resource ${used}." if !contains(local.folders.resources, "projects/${part.project}/resources/${used}.yaml")]]),
