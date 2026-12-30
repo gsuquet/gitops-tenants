@@ -1,0 +1,7 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Resource
+metadata:
+  name: news
+spec:
+  type: event-stream
+  runs: cloudflare

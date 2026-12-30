@@ -1,0 +1,7 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Resource
+metadata:
+  name: drafts
+spec:
+  type: git-storage
+  runs: cloudflare

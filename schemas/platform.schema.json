@@ -1,4 +1,38 @@
 {
+  "$defs": {
+    "offer": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "backups": {
+              "type": "boolean"
+            },
+            "cost": {
+              "minimum": 0,
+              "type": "number"
+            },
+            "largest": {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            "speaks": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "cost"
+          ],
+          "type": "object"
+        }
+      ]
+    }
+  },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "description": "What the platform offers, its prices and limits",
@@ -85,261 +119,38 @@
               "offers": {
                 "additionalProperties": false,
                 "properties": {
+                  "analytics": {
+                    "$ref": "#/$defs/offer"
+                  },
                   "background-job": {
-                    "anyOf": [
-                      {
-                        "minimum": 0,
-                        "type": "number"
-                      },
-                      {
-                        "additionalProperties": false,
-                        "properties": {
-                          "backups": {
-                            "type": "boolean"
-                          },
-                          "cost": {
-                            "minimum": 0,
-                            "type": "number"
-                          },
-                          "largest": {
-                            "exclusiveMinimum": 0,
-                            "type": "number"
-                          },
-                          "speaks": {
-                            "minLength": 1,
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "cost"
-                        ],
-                        "type": "object"
-                      }
-                    ]
+                    "$ref": "#/$defs/offer"
                   },
                   "cache": {
-                    "anyOf": [
-                      {
-                        "minimum": 0,
-                        "type": "number"
-                      },
-                      {
-                        "additionalProperties": false,
-                        "properties": {
-                          "backups": {
-                            "type": "boolean"
-                          },
-                          "cost": {
-                            "minimum": 0,
-                            "type": "number"
-                          },
-                          "largest": {
-                            "exclusiveMinimum": 0,
-                            "type": "number"
-                          },
-                          "speaks": {
-                            "minLength": 1,
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "cost"
-                        ],
-                        "type": "object"
-                      }
-                    ]
+                    "$ref": "#/$defs/offer"
                   },
                   "database": {
-                    "anyOf": [
-                      {
-                        "minimum": 0,
-                        "type": "number"
-                      },
-                      {
-                        "additionalProperties": false,
-                        "properties": {
-                          "backups": {
-                            "type": "boolean"
-                          },
-                          "cost": {
-                            "minimum": 0,
-                            "type": "number"
-                          },
-                          "largest": {
-                            "exclusiveMinimum": 0,
-                            "type": "number"
-                          },
-                          "speaks": {
-                            "minLength": 1,
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "cost"
-                        ],
-                        "type": "object"
-                      }
-                    ]
+                    "$ref": "#/$defs/offer"
+                  },
+                  "event-stream": {
+                    "$ref": "#/$defs/offer"
                   },
                   "file-storage": {
-                    "anyOf": [
-                      {
-                        "minimum": 0,
-                        "type": "number"
-                      },
-                      {
-                        "additionalProperties": false,
-                        "properties": {
-                          "backups": {
-                            "type": "boolean"
-                          },
-                          "cost": {
-                            "minimum": 0,
-                            "type": "number"
-                          },
-                          "largest": {
-                            "exclusiveMinimum": 0,
-                            "type": "number"
-                          },
-                          "speaks": {
-                            "minLength": 1,
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "cost"
-                        ],
-                        "type": "object"
-                      }
-                    ]
+                    "$ref": "#/$defs/offer"
+                  },
+                  "git-storage": {
+                    "$ref": "#/$defs/offer"
                   },
                   "queue": {
-                    "anyOf": [
-                      {
-                        "minimum": 0,
-                        "type": "number"
-                      },
-                      {
-                        "additionalProperties": false,
-                        "properties": {
-                          "backups": {
-                            "type": "boolean"
-                          },
-                          "cost": {
-                            "minimum": 0,
-                            "type": "number"
-                          },
-                          "largest": {
-                            "exclusiveMinimum": 0,
-                            "type": "number"
-                          },
-                          "speaks": {
-                            "minLength": 1,
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "cost"
-                        ],
-                        "type": "object"
-                      }
-                    ]
+                    "$ref": "#/$defs/offer"
                   },
                   "scheduled-task": {
-                    "anyOf": [
-                      {
-                        "minimum": 0,
-                        "type": "number"
-                      },
-                      {
-                        "additionalProperties": false,
-                        "properties": {
-                          "backups": {
-                            "type": "boolean"
-                          },
-                          "cost": {
-                            "minimum": 0,
-                            "type": "number"
-                          },
-                          "largest": {
-                            "exclusiveMinimum": 0,
-                            "type": "number"
-                          },
-                          "speaks": {
-                            "minLength": 1,
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "cost"
-                        ],
-                        "type": "object"
-                      }
-                    ]
+                    "$ref": "#/$defs/offer"
                   },
                   "service": {
-                    "anyOf": [
-                      {
-                        "minimum": 0,
-                        "type": "number"
-                      },
-                      {
-                        "additionalProperties": false,
-                        "properties": {
-                          "backups": {
-                            "type": "boolean"
-                          },
-                          "cost": {
-                            "minimum": 0,
-                            "type": "number"
-                          },
-                          "largest": {
-                            "exclusiveMinimum": 0,
-                            "type": "number"
-                          },
-                          "speaks": {
-                            "minLength": 1,
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "cost"
-                        ],
-                        "type": "object"
-                      }
-                    ]
+                    "$ref": "#/$defs/offer"
                   },
                   "web-app": {
-                    "anyOf": [
-                      {
-                        "minimum": 0,
-                        "type": "number"
-                      },
-                      {
-                        "additionalProperties": false,
-                        "properties": {
-                          "backups": {
-                            "type": "boolean"
-                          },
-                          "cost": {
-                            "minimum": 0,
-                            "type": "number"
-                          },
-                          "largest": {
-                            "exclusiveMinimum": 0,
-                            "type": "number"
-                          },
-                          "speaks": {
-                            "minLength": 1,
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "cost"
-                        ],
-                        "type": "object"
-                      }
-                    ]
+                    "$ref": "#/$defs/offer"
                   }
                 },
                 "type": "object"
@@ -367,6 +178,10 @@
         "resources": {
           "additionalProperties": false,
           "properties": {
+            "analytics": {
+              "minLength": 1,
+              "type": "string"
+            },
             "cache": {
               "minLength": 1,
               "type": "string"
@@ -375,7 +190,15 @@
               "minLength": 1,
               "type": "string"
             },
+            "event-stream": {
+              "minLength": 1,
+              "type": "string"
+            },
             "file-storage": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "git-storage": {
               "minLength": 1,
               "type": "string"
             },

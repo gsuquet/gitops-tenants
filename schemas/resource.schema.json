@@ -29,6 +29,59 @@
           "minimum": 0,
           "type": "number"
         },
+        "provider": {
+          "additionalProperties": false,
+          "description": "Settings that only one provider has, under the name of that provider",
+          "minProperties": 1,
+          "properties": {
+            "cloudflare": {
+              "additionalProperties": false,
+              "minProperties": 1,
+              "properties": {
+                "hyperdrive": {
+                  "additionalProperties": false,
+                  "description": "How Cloudflare reaches this database, which runs elsewhere. Its password is in the secret DATABASE_PASSWORDS, never here",
+                  "properties": {
+                    "database": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "host": {
+                      "not": {
+                        "pattern": "^(10|127|169\\.254|172\\.(1[6-9]|2[0-9]|3[01])|192\\.168)\\.[0-9.]+$|\\.(internal|local)$"
+                      },
+                      "pattern": "^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$",
+                      "type": "string"
+                    },
+                    "port": {
+                      "maximum": 65535,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "scheme": {
+                      "enum": [
+                        "postgres",
+                        "mysql"
+                      ]
+                    },
+                    "user": {
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "database",
+                    "host",
+                    "user"
+                  ],
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "type": "object"
+        },
         "retired": {
           "additionalProperties": false,
           "properties": {
@@ -61,7 +114,10 @@
             "database",
             "file-storage",
             "queue",
-            "cache"
+            "cache",
+            "event-stream",
+            "analytics",
+            "git-storage"
           ]
         }
       },

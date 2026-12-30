@@ -65,6 +65,15 @@ for old in "$before"/projects/*/{components,resources}/*.yaml; do
       log_error "$path: it cannot move from $was to another place. Make a new one there, and retire this one."
       failures=$((failures + 1))
     }
+    [[ "$path" == */components/* ]] || [ "$(read_file "$old" '.type // ""')" = "$(read_file "$PWD/${same[0]}" '.type // ""')" ] || {
+      log_error "$path: its type cannot change. Make a new one, and retire this one."
+      failures=$((failures + 1))
+    }
+    reached='.provider.cloudflare | has("hyperdrive")?'
+    [ "$(read_file "$old" "$reached")" != true ] || [ "$(read_file "$PWD/${same[0]}" "$reached")" = true ] || {
+      log_error "$path: Cloudflare still reaches this database. Keep hyperdrive, or retire this one."
+      failures=$((failures + 1))
+    }
     continue
   fi
   until="$(read_file "$old" "$last_day")"

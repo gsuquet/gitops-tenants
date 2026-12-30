@@ -1,0 +1,13 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Resource
+metadata:
+  name: diary
+spec:
+  type: database
+  runs: home
+  provider:
+    cloudflare:
+      hyperdrive:
+        host: db.example.com
+        database: db
+        user: shop
