@@ -1,0 +1,12 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Component
+metadata:
+  name: admin
+spec:
+  type: web-app
+  repository: github.com/example/admin
+  runs: cloudflare
+  retired:
+    since: 2026-01-01
+    until: 2026-01-31
+    by: lea

@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Who owns a project, who is in it, and how private it is",
+  "properties": {
+    "apiVersion": {
+      "const": "platform.gsuquet.com/v1alpha1"
+    },
+    "kind": {
+      "const": "Project"
+    },
+    "metadata": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "pattern": "^[a-z0-9]([a-z0-9-]{0,52}[a-z0-9])?$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "spec": {
+      "additionalProperties": false,
+      "properties": {
+        "members": {
+          "additionalProperties": {
+            "enum": [
+              "look",
+              "change"
+            ]
+          },
+          "type": "object"
+        },
+        "owner": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "privacy": {
+          "enum": [
+            "home",
+            "private",
+            "public"
+          ]
+        },
+        "retired": {
+          "additionalProperties": false,
+          "properties": {
+            "by": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "since": {
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$",
+              "type": "string"
+            },
+            "until": {
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "by",
+            "since",
+            "until"
+          ],
+          "type": "object"
+        },
+        "runs": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "started": {
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(\\.\\d{3})?Z$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "privacy",
+        "runs"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ],
+  "title": "Project",
+  "type": "object"
+}

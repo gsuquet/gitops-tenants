@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+#MISE description="Check cloudflare/: fmt, validate and terraform test, with a mocked provider and without a key"
+#MISE dir="{{config_root}}"
+set -euo pipefail
+
+# shellcheck source=SCRIPTDIR/../_lib/common.sh
+source .mise/tasks/_lib/common.sh
+
+require terraform
+
+data="$(mktemp -d)"
+trap 'rm -rf "$data"' EXIT
+
+terraform fmt -check -diff -recursive cloudflare || fail "Run 'terraform fmt -recursive cloudflare'"
+
+for folder in cloudflare/files cloudflare/removals cloudflare; do
+  log_info "Checking $folder"
+  export TF_DATA_DIR="$data/${folder//\//-}"
+  lock=()
+  [ ! -e "$folder/backend.tf" ] || lock=(-lockfile=readonly)
+  terraform -chdir="$folder" init -backend=false -input=false -no-color "${lock[@]}" > /dev/null
+  terraform -chdir="$folder" validate -no-color
+  terraform -chdir="$folder" test -no-color
+done
+log_info "cloudflare/ is valid"

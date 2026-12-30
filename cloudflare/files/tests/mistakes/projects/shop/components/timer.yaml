@@ -1,0 +1,8 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Component
+metadata:
+  name: timer
+spec:
+  type: scheduled-task
+  repository: github.com/example/timer
+  runs: cloudflare

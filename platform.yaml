@@ -1,4 +1,4 @@
-apiVersion: atrium.gsuquet.com/v1alpha1
+apiVersion: platform.gsuquet.com/v1alpha1
 kind: Platform
 metadata:
   name: platform

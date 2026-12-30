@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+#MISE description="Check platform.yaml, people/, groups/ and projects/ against schemas/, and that a change loses no component or resource"
+#MISE dir="{{config_root}}"
+#USAGE flag "--base <rev>" help="Revision before the change (default or empty: check the files alone)"
+set -euo pipefail
+
+# shellcheck source=SCRIPTDIR/../_lib/common.sh
+source .mise/tasks/_lib/common.sh
+
+require git jsonschema terraform
+
+base=""
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --base)
+      base="${2:-}"
+      shift 2
+      ;;
+    *) fail "unknown argument: $1" ;;
+  esac
+done
+
+failures=0
+check() {
+  local schema="schemas/$1.schema.json" path
+  shift
+  for path in "$@"; do
+    [ -e "$path" ] || continue
+    jsonschema validate "$schema" "$path" > /dev/null || failures=$((failures + 1))
+  done
+}
+
+shopt -s nullglob
+check platform platform.yaml
+check person people/*.yaml
+check group groups/*.yaml
+check project projects/*/project.yaml
+check component projects/*/components/*.yaml
+check resource projects/*/resources/*.yaml
+check endpoint projects/*/endpoints/*.yaml
+[ "$failures" -eq 0 ] || fail "$failures file(s) do not fit their schema"
+log_info "The files fit their schemas"
+
+[ -n "$base" ] || exit 0
+
+before="$(mktemp -d)"
+trap 'rm -rf "$before"' EXIT
+git archive "$base" | tar -x -C "$before"
+
+export TF_DATA_DIR="$before/.terraform"
+terraform -chdir=cloudflare/removals init -input=false -no-color > /dev/null
+terraform -chdir=cloudflare/removals plan -input=false -no-color -lock=false \
+  -var "before=$before" -var "after=$PWD" -var "today=$(date -u +%F)" > /dev/null \
+  || fail "This change would lose something, as the error above says"
+log_info "The change loses no component and no resource"

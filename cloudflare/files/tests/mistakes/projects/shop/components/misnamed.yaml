@@ -1,0 +1,8 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Component
+metadata:
+  name: other
+spec:
+  type: web-app
+  repository: github.com/example/misnamed
+  runs: cloudflare

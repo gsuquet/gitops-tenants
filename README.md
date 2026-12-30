@@ -8,9 +8,11 @@ With gitops-tenants you can deploy the applications of a tenant project to a clu
 folder `clusters/<cluster>/<tenant>/<project>/` holds the manifests of one tenant project, and the cluster's Argo CD
 syncs its `*.yaml` files into the namespace `<tenant>-<project>`, so a merge to `main` is a deployment.
 
-`platform.yaml`, `people/` and `projects/` describe the platform and its projects for
-[`gsuquet/atrium`](https://github.com/gsuquet/atrium), which will read them. They say what is wanted, in the words of
-Atrium. No cluster reads these files, and Argo CD only follows `clusters/`.
+`platform.yaml`, `people/` and `projects/` describe the platform and its projects. They say what is wanted, and no
+tool's settings. The Terraform in [`cloudflare/`](cloudflare/) reads them to make the Workers, the addresses and the
+sign-in on Cloudflare. The code of a component comes from its own repository. You can write these files by hand, or with
+[`gsuquet/atrium`](https://github.com/gsuquet/atrium): the platform works without it. No cluster reads them, and Argo CD
+only follows `clusters/`.
 
 Unlike [`gsuquet/gitops-platform`](https://github.com/gsuquet/gitops-platform), whose manifests are rendered from
 [`gsuquet/infra`](https://github.com/gsuquet/infra), the manifests here are written by hand by each tenant.
@@ -64,7 +66,7 @@ find clusters -mindepth 3 -maxdepth 3 -type d
    ResourceQuota and a LimitRange. [About tenants](https://github.com/gsuquet/infra/blob/main/docs/explanation/about-tenants.md)
    explains each limit.
 
-3. A project of Atrium is a domain, in the sense of domain-driven design: what belongs together because it serves one
+3. A project in `projects/` is a domain, in the sense of domain-driven design: what belongs together because it serves one
    purpose, such as `developer-platform`. An app is a component in it.
    [A project is a domain](https://github.com/gsuquet/atrium/blob/main/docs/decisions/0013-a-project-is-a-domain.md)
    says why. Each one is a folder of small files, one for each thing. The name in a file is
@@ -80,7 +82,8 @@ find clusters -mindepth 3 -maxdepth 3 -type d
     projects/<project>/endpoints/<address>.yaml     where the address leads, and who can reach it
     ```
 
-    A component that runs on Cloudflare has a Worker of the same name.
+    The files in [`schemas/`](schemas/) say which fields each file can have. A component that runs on Cloudflare has a
+    Worker of the same name, and one named `<component>-previews`.
     [One file for each thing](https://github.com/gsuquet/atrium/blob/main/docs/decisions/0005-one-file-for-each-thing.md)
     explains the format.
 
@@ -90,10 +93,20 @@ find clusters -mindepth 3 -maxdepth 3 -type d
 2. Squash merge once the checks pass. Argo CD syncs the folder from `main`, prunes the objects whose files were
    removed and reverts changes made by hand in the cluster.
 
+### Remove a component
+
+Nothing here can delete a Worker, so a component goes in three steps:
+
+1. Mark it as `retired`, with the day until which it is kept. Its addresses close and nobody can sign in to it.
+2. After that day, delete its Worker and the one of its previews on Cloudflare.
+3. Delete its file in a pull request. The check refuses this before that day.
+
 ### Troubleshoot gitops-tenants
 
 | Issue | Solution |
 |---|---|
+| The check `projects` names a file | Correct what it says. A mistake in one file would stop the changes on Cloudflare for every project. |
+| Terraform cannot destroy a Worker | A component lost its file, or moved to another place, while its Worker was there. Bring the file back, or follow [Remove a component](#remove-a-component). |
 | A file is not synced | Name it `*.yaml`: the Application includes only that pattern. |
 | The sync refuses a resource | Use a kind the AppProject allows, and leave `metadata.namespace` out or set it to the project namespace. |
 | A pod is rejected for its limits | Set explicit limits on a container whose requests exceed the LimitRange defaults (200m CPU, 256Mi memory, 2Gi ephemeral storage). |
@@ -104,8 +117,18 @@ find clusters -mindepth 3 -maxdepth 3 -type d
 
 [`ci.yml`](.github/workflows/ci.yml) and [`pr-title.yml`](.github/workflows/pr-title.yml) check every pull request:
 title, secrets and typos always, and the workflow, shell, YAML, JSON, TOML, Renovate and mise lockfile checks when
-their files change. [`cloudflare.yml`](.github/workflows/cloudflare.yml) shows what the projects ask for on Cloudflare,
-and changes nothing: it has no key. Every check is a mise task of [`.mise/tasks/`](.mise/tasks/), with the tools pinned in
+their files change. Its check `projects` holds the project files against `schemas/`, refuses a change that loses a
+component or a resource, and tests the Terraform with example files, without a key.
+[`cloudflare.yml`](.github/workflows/cloudflare.yml), started by hand, shows what the files would change on Cloudflare,
+and changes nothing. It needs the environment `cloudflare`, limited to `main`, with these secrets:
+
+| Secret | Value |
+|---|---|
+| `CLOUDFLARE_ACCOUNT_ID` | The identifier of the account |
+| `CLOUDFLARE_API_TOKEN` | A token that reads Workers, Access applications and policies, and the zones |
+| `STATE_ACCESS_KEY_ID`, `STATE_SECRET_ACCESS_KEY`, `STATE_ENDPOINT_URL` | The S3 credentials of the bucket `terraform-state-tenants`, from the outputs of `accounts/cloudflare` in infra |
+
+Every check is a mise task of [`.mise/tasks/`](.mise/tasks/), with the tools pinned in
 [`.mise/config.toml`](.mise/config.toml) and its lockfile; `mise tasks` lists them. Run the same checks locally:
 
 ```sh
@@ -121,7 +144,7 @@ Use conventional commits and squash pull requests. Work is tracked in [infra iss
 * [About tenants](https://github.com/gsuquet/infra/blob/main/docs/explanation/about-tenants.md): what isolates a
   tenant project.
 * [About the architecture of Atrium](https://github.com/gsuquet/atrium/blob/main/docs/explanation/about-architecture.md):
-  what it reads in `platform.yaml`, `people/` and `projects/`.
+  how it reads and writes `platform.yaml`, `people/` and `projects/`.
 * [Argo CD](https://argo-cd.readthedocs.io/): how each cluster syncs its folders.
 
 ## How to get help
