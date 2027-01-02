@@ -98,10 +98,10 @@ crash.log
 crash.*.log
 *.tfvars
 *.tfvars.json
-!cloudflare/policies.auto.tfvars.json
+!platform/policies.auto.tfvars.json
 override.tf
 override.tf.json
 *_override.tf
 *_override.tf.json
 *.tfplan
-cloudflare/*/.terraform.lock.hcl
+platform/*/.terraform.lock.hcl

@@ -68,9 +68,9 @@ jobs:
         run: |
           : "${TF_VAR_state_encryption_key:?the secret STATE_ENCRYPTION_KEY is missing}"
           .mise/tasks/ci/mask <<< "$TF_VAR_database_passwords"
-          tofu -chdir=cloudflare init -no-color -lockfile=readonly
-          tofu -chdir=cloudflare plan -no-color -out="$RUNNER_TEMP/plan"
-          tofu -chdir=cloudflare apply -no-color "$RUNNER_TEMP/plan"
+          tofu -chdir=platform init -no-color -lockfile=readonly
+          tofu -chdir=platform plan -no-color -out="$RUNNER_TEMP/plan"
+          tofu -chdir=platform apply -no-color "$RUNNER_TEMP/plan"
 
       - name: Fail when something waits for its secret
         env:
@@ -78,7 +78,7 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.STATE_SECRET_ACCESS_KEY }}
           TF_VAR_state_encryption_key: ${{ secrets.STATE_ENCRYPTION_KEY }}
         run: |
-          waiting="$(tofu -chdir=cloudflare output -json without_secret | jq -r 'join(", ")')"
+          waiting="$(tofu -chdir=platform output -json without_secret | jq -r 'join(", ")')"
           [ -z "$waiting" ] && exit 0
           echo "::error::Everything else is made. These wait for their secret: $waiting"
           exit 1
@@ -90,7 +90,7 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.STATE_SECRET_ACCESS_KEY }}
           TF_VAR_state_encryption_key: ${{ secrets.STATE_ENCRYPTION_KEY }}
         run: |
-          tofu -chdir=cloudflare output -json > "$RUNNER_TEMP/outputs.json"
+          tofu -chdir=platform output -json > "$RUNNER_TEMP/outputs.json"
           jq 'del(.given) | map_values(select(.sensitive | not) | .value)' "$RUNNER_TEMP/outputs.json" \
             > "$RUNNER_TEMP/made.json"
           { printf '```json\n'; cat "$RUNNER_TEMP/made.json"; printf '```\n'; } >> "$GITHUB_STEP_SUMMARY"
@@ -129,8 +129,8 @@ jobs:
           TF_VAR_state_encryption_key: ${{ secrets.STATE_ENCRYPTION_KEY }}
         run: |
           : "${TF_VAR_state_encryption_key:?the secret STATE_ENCRYPTION_KEY is missing}"
-          tofu -chdir=cloudflare init -no-color -lockfile=readonly
-          tofu -chdir=cloudflare output -json given > "$RUNNER_TEMP/given.json"
+          tofu -chdir=platform init -no-color -lockfile=readonly
+          tofu -chdir=platform output -json given > "$RUNNER_TEMP/given.json"
 
       - name: Say that the comparison may be with older files
         if: needs.cloudflare.outputs.made != 'success'
@@ -183,6 +183,6 @@ jobs:
         run: |
           : "${TF_VAR_state_encryption_key:?the secret STATE_ENCRYPTION_KEY is missing}"
           .mise/tasks/ci/mask <<< "$TF_VAR_database_passwords"
-          tofu -chdir=cloudflare init -no-color -lockfile=readonly
-          tofu -chdir=cloudflare plan -no-color -lock=false | tee "$RUNNER_TEMP/plan.txt"
+          tofu -chdir=platform init -no-color -lockfile=readonly
+          tofu -chdir=platform plan -no-color -lock=false | tee "$RUNNER_TEMP/plan.txt"
           { printf '```text\n'; cat "$RUNNER_TEMP/plan.txt"; printf '```\n'; } >> "$GITHUB_STEP_SUMMARY"

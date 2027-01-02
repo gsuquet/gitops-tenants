@@ -20,7 +20,7 @@ Read [`README.md`](README.md) before structural changes.
 * OpenTofu is read-only for agents: only `mise run lint:terraform`, `mise run lint:projects` and
   `mise run test:projects`, which need no key.
   Never `apply`, `destroy`, `import`, `state` or anything that reads remote state or calls Cloudflare or GitHub.
-  `cloudflare/` has no Kubernetes or Helm provider: a cluster fetches its state from Git.
+  `platform/` has no Kubernetes or Helm provider: a cluster fetches its state from Git.
 * Never commit a Secret with real data: the repository is public.
 * Public repository: never write employer or client names, nor words that label a context as work or
   personal. Before each commit, check `git grep` for them.

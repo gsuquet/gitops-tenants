@@ -55,7 +55,7 @@
                 "type": "number"
               },
               "makes": {
-                "description": "What makes it there, for the tool that does. For Cloudflare, cloudflare/checks.tf lists what OpenTofu can make",
+                "description": "What makes it there, for the tool that does. For Cloudflare, platform/checks.tf lists what OpenTofu can make",
                 "minLength": 1,
                 "type": "string"
               }

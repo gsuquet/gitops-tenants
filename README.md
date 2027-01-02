@@ -14,7 +14,7 @@ folder `clusters/<cluster>/<tenant>/<project>/` holds the manifests of one tenan
 syncs its `*.yaml` files into the namespace `<tenant>-<project>`, so a merge to `main` is a deployment.
 
 `platform.yaml`, `types/`, `people/`, `projects/` and `repositories/` describe the platform and its projects. They say what is wanted, and no
-tool's settings. The OpenTofu configuration in [`cloudflare/`](cloudflare/) reads them to make the Workers, the storage, the
+tool's settings. The OpenTofu configuration in [`platform/`](platform/) reads them to make the Workers, the storage, the
 addresses and the sign-in on Cloudflare, and the repositories on GitHub with the key that each one deploys with. The code
 of a component comes from its own repository, which deploys itself. You can write these files by hand, or with
 [`gsuquet/atrium`](https://github.com/gsuquet/atrium): the platform works without it. No cluster reads them, and Argo CD
@@ -157,7 +157,7 @@ hour or so: see [Who can reach which storage](#who-can-reach-which-storage).
 
 On the free plan of GitHub, a private repository has no rules for `main` and no environment. The repository itself then holds
 the secrets, and a workflow on any of its branches can read them. With a paid plan, set `private_rules` in
-[`cloudflare/variables.tf`](cloudflare/variables.tf) to `true`. A private repository that has no file here needs that plan.
+[`platform/variables.tf`](platform/variables.tf) to `true`. A private repository that has no file here needs that plan.
 Its name shows here in either case.
 
 ### Types
@@ -272,7 +272,7 @@ Worker of the account with the files, and fails with the names of what they do n
 * The Worker of its previews, and a Worker that no file names, may bind no storage and call no other Worker.
 * A kind of binding that the job cannot compare counts as storage, such as `ai`, which also opens AI Search. Before a
   component needs one, teach [`checks/storage.mjs`](checks/storage.mjs) to compare it, and let
-  [`cloudflare/given.tf`](cloudflare/given.tf) say which component may have it.
+  [`platform/given.tf`](platform/given.tf) say which component may have it.
 
 The job looks at the versions that run, those of the last 24 hours, those with an open address of their own, and the latest
 deployment of each preview. It finds and does not prevent: a component had the storage until then. To solve a failure,
@@ -318,11 +318,11 @@ Nothing here can delete a Worker, or storage that holds data, so a component goe
 | The job `storage` says that something may be missing | The job could not read everything. Start it again. If the message stays, look at the rights of `CLOUDFLARE_API_TOKEN`, or at a component with more than 100 recent or open versions. |
 | The job `storage` says that the output `given` is not found | The job `cloudflare` has not passed yet. Solve that first. |
 | The OpenTofu state is lost | The bucket keeps no older copy. Set `CLOUDFLARE_CHANGES` to `false`, and write an `import` block for everything that exists before the next run. |
-| Cloudflare says that a Worker exists already | It was deployed before its file was merged, or somebody deleted and deployed it again. No sign-in of a Worker changes until this is solved. Add its name to the set in [`cloudflare/imports.tf`](cloudflare/imports.tf), and take it out after the next run that passes. |
-| GitHub says that a repository exists already | It has no need of a file. Take the file out, or add an `import` block for it to [`cloudflare/imports.tf`](cloudflare/imports.tf). |
+| Cloudflare says that a Worker exists already | It was deployed before its file was merged, or somebody deleted and deployed it again. No sign-in of a Worker changes until this is solved. Add its name to the set in [`platform/imports.tf`](platform/imports.tf), and take it out after the next run that passes. |
+| GitHub says that a repository exists already | It has no need of a file. Take the file out, or add an `import` block for it to [`platform/imports.tf`](platform/imports.tf). |
 | GitHub says that the environment, its rule or its variable exists already | Somebody made it by hand. Delete it on GitHub, and start the job `cloudflare`. |
 | A deployment cannot pass the sign-in any more | Its pass lasts one year. Replace `cloudflare_zero_trust_access_service_token.deployment["<repository>"]`. |
-| infra made a shared policy again | Its identifier is new. Copy it from the output `zero_trust_access_policy_ids` of `accounts/cloudflare` to [`cloudflare/policies.auto.tfvars.json`](cloudflare/policies.auto.tfvars.json). |
+| infra made a shared policy again | Its identifier is new. Copy it from the output `zero_trust_access_policy_ids` of `accounts/cloudflare` to [`platform/policies.auto.tfvars.json`](platform/policies.auto.tfvars.json). |
 | A file is not synced | Name it `*.yaml`: the Application includes only that pattern. |
 | The sync refuses a resource | Use a kind the AppProject allows, and leave `metadata.namespace` out or set it to the project namespace. |
 | A pod is rejected for its limits | Set explicit limits on a container whose requests exceed the LimitRange defaults (200m CPU, 256Mi memory, 2Gi ephemeral storage). |
