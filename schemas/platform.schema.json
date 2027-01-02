@@ -68,9 +68,26 @@
         "places": {
           "additionalProperties": {
             "additionalProperties": false,
+            "dependentSchemas": {
+              "cluster": {
+                "properties": {
+                  "images": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "images"
+                ]
+              }
+            },
             "properties": {
               "backups": {
                 "type": "boolean"
+              },
+              "cluster": {
+                "description": "The folder of the cluster in clusters/, when this place is a cluster",
+                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                "type": "string"
               },
               "home": {
                 "type": "boolean"

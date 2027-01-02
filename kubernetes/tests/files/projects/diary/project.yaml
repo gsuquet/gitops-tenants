@@ -1,0 +1,9 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Project
+metadata:
+  name: diary
+spec:
+  owner: sam
+  members: {}
+  privacy: private
+  runs: home

@@ -1,0 +1,9 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Project
+metadata:
+  name: house
+spec:
+  owner: lea
+  members: {}
+  privacy: home
+  runs: home

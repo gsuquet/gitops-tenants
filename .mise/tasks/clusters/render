@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+#MISE description="Write to <out>/clusters/ what each cluster runs: the manifests of clusters/, and those of the components in projects/ that run on a cluster and have a release"
+#MISE dir="{{config_root}}"
+#USAGE flag "--out <dir>" help="Empty or new folder to write to"
+#USAGE flag "--source <dir>" help="Folder that holds platform.yaml, types/, projects/ and clusters/ (default: the repository)"
+#USAGE flag "--chart <dir>" help="Folder of the chart workload, to try a change of it (default: the pinned commit of gsuquet/helm-charts)"
+set -euo pipefail
+
+# shellcheck source=SCRIPTDIR/../_lib/common.sh
+source .mise/tasks/_lib/common.sh
+
+require git helm jq yq
+
+charts_repository=https://github.com/gsuquet/helm-charts
+charts_commit=e07af3048d2e145bfed47dff2924e624418e9dc6f2bb1920f0920c3679681df6
+
+out="" from=. chart=""
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --out) out="${2:-}" ;;
+    --source) from="${2:-}" ;;
+    --chart) chart="${2:-}" ;;
+    *) fail "unknown argument: $1" ;;
+  esac
+  shift 2 || fail "$1 needs a value"
+done
+[ -n "$out" ] || fail "--out needs a folder"
+[ -z "$(ls -A "$out" 2> /dev/null)" ] || fail "$out is not empty"
+
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+
+fetch_the_chart() {
+  git init -q --object-format=sha256 "$work/charts"
+  git -C "$work/charts" fetch -q --depth 1 "$charts_repository" "$charts_commit"
+  git -C "$work/charts" checkout -q FETCH_HEAD
+  chart="$work/charts/charts/workload"
+}
+
+check_the_hostnames() {
+  local routes twice cluster
+  for cluster in "$out"/clusters/*/; do
+    routes="$(cd "$cluster" && find . -name '*.yaml' -exec yq -N 'explode(.) | ((select(has("items")) | .items[]), .)
+      | select(.kind == "HTTPRoute") | (.spec.hostnames // [])
+      | with(select(length == 0); . = ["every hostname"]) | .[] | (filename | split("/") | .[1:3] | join("/")) + " " + .' {} +)"
+    ! grep -F " every hostname" <<< "$routes" >&2 || fail "An HTTPRoute names no hostname, so it would answer for every component"
+    ! grep -F "*" <<< "$routes" >&2 || fail "An HTTPRoute has a wildcard, so it could answer for another component"
+    twice="$(sort -u <<< "$routes" | cut -d ' ' -f 2 | sort | uniq -d)"
+    [ -z "$twice" ] || fail "Two components answer for the same hostname: $twice"
+  done
+}
+
+render() {
+  local folder="$1" name="$2" namespace="$3" values="$4"
+  mkdir -p "$out/$folder"
+  NAME="$name" yq -i '.name = strenv(NAME)' "$work/workload/Chart.yaml"
+  helm template "$name" "$work/workload" --namespace "$namespace" --values <(printf '%s' "$values") > "$work/manifests.yaml"
+  (cd "$out/$folder" && yq --no-doc --split-exp '(.kind | downcase) + "-" + .metadata.name + ".yaml"' '... comments=""' "$work/manifests.yaml")
+}
+
+described_components() {
+  (
+    cd "$from" || exit 1
+    shopt -s nullglob
+    yq -o=json -I=0 '{"path": filename} + .' \
+      platform.yaml types/components/*.yaml projects/*/project.yaml projects/*/{components,endpoints,releases}/*.yaml
+  ) | jq -cs --from-file kubernetes/components.jq
+}
+
+mkdir -p "$out/clusters"
+out="$(cd "$out" && pwd)"
+[ ! -d "$from/clusters" ] || cp -R "$from/clusters/." "$out/clusters"
+
+components="$(described_components)"
+[ -n "$components" ] || {
+  check_the_hostnames
+  log_info "No component of projects/ runs on a cluster"
+  exit 0
+}
+while IFS= read -r folder; do
+  [ ! -e "$out/$folder" ] || fail "$folder is written by hand, and projects/ describes the same component"
+done < <(jq -r .folder <<< "$components")
+
+[ -n "$chart" ] || fetch_the_chart
+cp -R "$chart" "$work/workload"
+while IFS= read -r component; do
+  folder="$(jq -r .folder <<< "$component")"
+  render "$folder" "$(jq -r .name <<< "$component")" "$(jq -r .namespace <<< "$component")" "$(jq .values <<< "$component")"
+  log_info "$folder"
+done <<< "$components"
+check_the_hostnames

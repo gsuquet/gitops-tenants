@@ -1,0 +1,13 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Project
+metadata:
+  name: attic
+spec:
+  owner: zoe
+  members: {}
+  privacy: public
+  runs: home
+  retired:
+    by: zoe
+    since: "2026-12-01"
+    until: "2026-12-31"

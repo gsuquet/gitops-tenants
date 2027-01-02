@@ -1,0 +1,58 @@
+---
+name: clusters
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: clusters
+  cancel-in-progress: false
+
+env:
+  MISE_AUTO_INSTALL: "false"
+  MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  clusters:
+    name: clusters
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the newest files
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: main
+
+      - name: Install helm jq yq
+        uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+        with:
+          cache: false
+          minimum_release_age: 3d
+          install_args: helm jq yq
+
+      - name: Write the manifests of every cluster
+        run: mise run clusters:render --out "$RUNNER_TEMP/rendered"
+
+      - name: Bring the branch that Argo CD follows to these manifests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+        run: |
+          git config --local credential.helper '!gh auth git-credential'
+          mise run clusters:publish --rendered "$RUNNER_TEMP/rendered"

@@ -1,0 +1,7 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Endpoint
+metadata:
+  name: lights.example.com
+spec:
+  to: lights
+  openTo: nobody

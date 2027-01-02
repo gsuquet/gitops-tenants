@@ -1,0 +1,16 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: ComponentType
+metadata:
+  name: background-job
+spec:
+  name: Background job
+  hint: For the tests.
+  order: 3
+  answers: false
+  places:
+    home:
+      cost: 0
+      makes: workload
+    office:
+      cost: 0
+      makes: workload

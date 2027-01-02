@@ -1,0 +1,7 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Endpoint
+metadata:
+  name: diary-api.example.com
+spec:
+  to: diary
+  openTo: projects

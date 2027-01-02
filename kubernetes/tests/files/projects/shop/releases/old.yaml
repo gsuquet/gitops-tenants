@@ -1,0 +1,6 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Release
+metadata:
+  name: old
+spec:
+  image: images.example.com/shop/old:1.4.0@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef

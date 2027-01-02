@@ -1,0 +1,25 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Platform
+metadata:
+  name: platform
+spec:
+  domains:
+    - example.com
+  first: home
+  limits:
+    projects: 5
+    cost: 25
+  retiredDays: 30
+  places:
+    cloudflare:
+      name: Cloudflare
+      previews: true
+    home:
+      name: At home
+      home: true
+      images: true
+      cluster: talos-example
+    office:
+      name: Office
+      images: true
+      cluster: gke-example

@@ -7,9 +7,10 @@ Read [`README.md`](README.md) before structural changes.
 * No comments: a comment that seems needed means the design is wrong. Only `# vX.Y.Z` pin comments and tool
   directives (`#MISE`, `#USAGE`, `# shellcheck`, `# yaml-language-server`, shebangs) stay.
 * Read-only toward clusters: never run `kubectl`, `argocd` or anything that reads or changes a cluster. A merge to
-  `main` is the deployment.
-* Tenant manifests live in `clusters/<cluster>/<tenant>/<project>/*.yaml`, one resource per file, with only the
-  kinds the tenant's AppProject allows. Onboarding a tenant or a project happens in
+  `main` is the deployment. Only the job `clusters` writes to the branch `clusters`.
+* A component on a cluster is described in `projects/`. Only what that cannot say yet is written by hand in
+  `clusters/<cluster>/<project>/<component>/*.yaml`, one resource per file, with only the
+  kinds the AppProject allows. Onboarding a project or a component happens in
   [`gsuquet/infra`](https://github.com/gsuquet/infra), not here.
 * `platform.yaml`, `types/`, `people/` and `projects/` are in the format of `schemas/`, one file per thing, which
   [`gsuquet/atrium`](https://github.com/gsuquet/atrium) reads and writes too. They describe only what exists or is

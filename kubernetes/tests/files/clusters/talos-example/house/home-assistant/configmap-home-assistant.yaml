@@ -1,0 +1,7 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: home-assistant
+data:
+  purpose: Somebody wrote this file, so the job copies it as it is.

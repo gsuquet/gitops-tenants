@@ -13,6 +13,7 @@ rules:
       /projects/
       /types/
       /cloudflare/**/tests/*/
+      /kubernetes/tests/*/
   line-length:
     max: 120
     allow-non-breakable-inline-mappings: true

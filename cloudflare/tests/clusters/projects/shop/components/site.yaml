@@ -1,0 +1,10 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Component
+metadata:
+  name: site
+spec:
+  type: web-app
+  repository: code.example.com/lea/site
+  runs: home
+  uses:
+    - orders

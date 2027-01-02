@@ -2,7 +2,20 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "commitBodyTable": true,
   "configMigration": true,
-  "description": "Renovate config for the gitops-tenants repo. Every dependency is pinned exactly (mise tools with their lock files, GitHub Actions by commit SHA with a version comment). mise alone writes .mise/locks/, so Renovate ignores it. Only patch and minor dev tools updates merge themselves once the required checks pass; a person merges every other PR.",
+  "customManagers": [
+    {
+      "customType": "regex",
+      "datasourceTemplate": "docker",
+      "description": "The image of each release, with its version and digest",
+      "managerFilePatterns": [
+        "/^projects/[^/]+/releases/[^/]+\\.yaml$/"
+      ],
+      "matchStrings": [
+        "\\n  image: (?<depName>[^\\s@]+):(?<currentValue>[^\\s:@/]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ]
+    }
+  ],
+  "description": "Renovate config for the gitops-tenants repo. Every dependency is pinned exactly (mise tools with their lock files, GitHub Actions by commit SHA with a version comment). mise alone writes .mise/locks/, so Renovate ignores it. Only patch and minor updates of dev tools, and of the images of gsuquet in releases, merge themselves once the required checks pass; a person merges every other PR.",
   "extends": [
     "config:best-practices",
     "helpers:pinGitHubActionDigestsToSemver",
@@ -96,6 +109,34 @@
         "https://registry.opentofu.org"
       ],
       "semanticCommitScope": "opentofu"
+    },
+    {
+      "commitMessageTopic": "{{depName}}",
+      "description": "Releases: one PR per image, and a person merges it",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "semanticCommitScope": "releases"
+    },
+    {
+      "automerge": true,
+      "automergeStrategy": "squash",
+      "description": "Images of gsuquet: a new version goes live by itself, within hours, once the required checks pass. A major waits like any other",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/gsuquet/**"
+      ],
+      "matchUpdateTypes": [
+        "patch",
+        "minor",
+        "digest"
+      ],
+      "minimumReleaseAge": null,
+      "schedule": [
+        "at any time"
+      ]
     },
     {
       "description": "Lock file maintenance PRs use the lock scope",

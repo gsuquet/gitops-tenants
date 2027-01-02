@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: stock
+  namespace: shop-stock
+  labels:
+    app.kubernetes.io/name: stock
+    app.kubernetes.io/instance: stock
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: stock-0.1.0
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: stock
+    app.kubernetes.io/instance: stock
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP
