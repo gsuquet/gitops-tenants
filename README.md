@@ -14,8 +14,8 @@ folder `clusters/<cluster>/<tenant>/<project>/` holds the manifests of one tenan
 syncs its `*.yaml` files into the namespace `<tenant>-<project>`, so a merge to `main` is a deployment.
 
 `platform.yaml`, `people/` and `projects/` describe the platform and its projects. They say what is wanted, and no
-tool's settings. The Terraform in [`cloudflare/`](cloudflare/) reads them to make the Workers, the databases, the
-addresses and the sign-in on Cloudflare. The code of a component comes from its own repository. You can write these files by hand, or with
+tool's settings. The OpenTofu configuration in [`cloudflare/`](cloudflare/) reads them to make the Workers, the
+databases, the addresses and the sign-in on Cloudflare. The code of a component comes from its own repository. You can write these files by hand, or with
 [`gsuquet/atrium`](https://github.com/gsuquet/atrium): the platform works without it. No cluster reads them, and Argo CD
 only follows `clusters/`.
 
@@ -89,7 +89,7 @@ find clusters -mindepth 3 -maxdepth 3 -type d
 
     The files in [`schemas/`](schemas/) say which fields each file can have. A component that runs on Cloudflare has a
     Worker of the same name, and one named `<component>-previews`. A resource of the type `database` that runs there is
-    a D1 database of the same name. Terraform makes no other type there yet. An endpoint open to
+    a D1 database of the same name. OpenTofu makes no other type there yet. An endpoint open to
     `projects` gets no address there, because Workers call each other without one.
     [One file for each thing](https://github.com/gsuquet/atrium/blob/main/docs/decisions/0005-one-file-for-each-thing.md)
     explains the format.
@@ -130,9 +130,9 @@ Nothing here can delete a Worker or a database, so a component goes in three ste
 | Issue | Solution |
 |---|---|
 | The check `projects` names a file | Correct what it says. A mistake in one file would stop the changes on Cloudflare for every project. |
-| Terraform cannot destroy a Worker or a database | A component or a resource lost its file, or moved to another place, while it was still on Cloudflare. Bring the file back, or follow [Remove a component](#remove-a-component). |
+| OpenTofu cannot destroy a Worker or a database | A component or a resource lost its file, or moved to another place, while it was still on Cloudflare. Bring the file back, or follow [Remove a component](#remove-a-component). |
 | Somebody deleted a Worker that is still wanted | Start the job `cloudflare`, and deploy the component only once it passes: the new Worker has no sign-in before that. |
-| The Terraform state is lost | The bucket keeps no older copy. Set `CLOUDFLARE_CHANGES` to `false`, and write an `import` block for everything that exists before the next run. |
+| The OpenTofu state is lost | The bucket keeps no older copy. Set `CLOUDFLARE_CHANGES` to `false`, and write an `import` block for everything that exists before the next run. |
 | Cloudflare says that a Worker exists already | It was deployed before its file was merged, or somebody deleted and deployed it again. No sign-in of a Worker changes until this is solved. Add its name to the set in [`cloudflare/imports.tf`](cloudflare/imports.tf), and take it out after the next run that passes. |
 | infra made a shared policy again | Its identifier is new. Copy it from the output `zero_trust_access_policy_ids` of `accounts/cloudflare` to [`cloudflare/policies.auto.tfvars.json`](cloudflare/policies.auto.tfvars.json). |
 | A file is not synced | Name it `*.yaml`: the Application includes only that pattern. |
@@ -146,7 +146,7 @@ Nothing here can delete a Worker or a database, so a component goes in three ste
 [`ci.yml`](.github/workflows/ci.yml) and [`pr-title.yml`](.github/workflows/pr-title.yml) check every pull request:
 title, secrets and typos always, and the workflow, shell, YAML, JSON, TOML, Renovate and mise lockfile checks when
 their files change. Its check `projects` holds the project files against `schemas/`, refuses a change that loses a
-component or a resource, and tests the Terraform with example files, without a key.
+component or a resource, and tests the configuration with example files, without a key.
 [`cloudflare.yml`](.github/workflows/cloudflare.yml) brings Cloudflare to what the files on `main` ask for: after each
 merge, each hour, and when you start it by hand. It does so only while the repository variable `CLOUDFLARE_CHANGES` is
 `true`. Without it, a start by hand shows the plan and changes nothing. The job needs the environment `cloudflare`,
@@ -157,7 +157,7 @@ limited to `main`, with these secrets:
 | `CLOUDFLARE_ACCOUNT_ID` | The identifier of the account |
 | `CLOUDFLARE_API_TOKEN` | An account token with `Workers Scripts: Edit`, `D1: Edit`, `Access: Apps and Policies: Edit` and `Zone: Read` |
 | `STATE_ACCESS_KEY_ID`, `STATE_SECRET_ACCESS_KEY`, `STATE_ENDPOINT_URL` | The S3 credentials of the bucket `terraform-state-tenants`, from the outputs of `accounts/cloudflare` in infra |
-| `STATE_ENCRYPTION_KEY` | The key that encrypts the state, from infra. Nobody can read the state without it, and the job stops when it is missing. |
+| `STATE_ENCRYPTION_KEY` | The key with which OpenTofu encrypts the state and the plan, from infra. Nobody can read the state without it, and the job stops when it is missing. |
 
 Every check is a mise task of [`.mise/tasks/`](.mise/tasks/), with the tools pinned in
 [`.mise/config.toml`](.mise/config.toml) and its lockfile; `mise tasks` lists them. Run the same checks locally:

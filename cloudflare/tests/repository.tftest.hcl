@@ -5,6 +5,7 @@ override_resource {
 }
 
 variables {
+  is_test    = true
   account_id = "0123456789abcdef0123456789abcdef"
 }
 

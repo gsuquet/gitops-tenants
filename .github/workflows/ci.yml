@@ -221,12 +221,12 @@ jobs:
           persist-credentials: false
           fetch-depth: 2
 
-      - name: Install jsonschema terraform
+      - name: Install jsonschema opentofu
         uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
         with:
           cache: false
           minimum_release_age: 3d
-          install_args: jsonschema terraform
+          install_args: jsonschema opentofu
 
       - name: Check the project files, and that the change loses nothing
         env:

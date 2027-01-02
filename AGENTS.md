@@ -14,7 +14,7 @@ Read [`README.md`](README.md) before structural changes.
 * `platform.yaml`, `people/` and `projects/` are in the format of `schemas/`, one file per thing, which
   [`gsuquet/atrium`](https://github.com/gsuquet/atrium) reads and writes too. They describe only what exists or is
   wanted, never the settings of a tool. A project is a domain, named after its purpose and never after a repository.
-* Terraform is read-only for agents: only `mise run lint:terraform` and `mise run lint:projects`, which need no key.
+* OpenTofu is read-only for agents: only `mise run lint:terraform` and `mise run lint:projects`, which need no key.
   Never `apply`, `destroy`, `import`, `state` or anything that reads remote state or calls Cloudflare. `cloudflare/`
   has no Kubernetes or Helm provider: a cluster fetches its state from Git.
 * Never commit a Secret with real data: the repository is public.
