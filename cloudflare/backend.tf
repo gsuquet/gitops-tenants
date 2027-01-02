@@ -1,7 +1,7 @@
 terraform {
   backend "s3" {
     bucket       = "terraform-state-tenants"
-    key          = "cloudflare/terraform.tfstate"
+    key          = "platform/terraform.tfstate"
     region       = "auto"
     use_lockfile = true
     encrypt      = true
