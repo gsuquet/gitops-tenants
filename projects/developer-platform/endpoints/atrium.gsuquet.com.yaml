@@ -1,0 +1,7 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Endpoint
+metadata:
+  name: atrium.gsuquet.com
+spec:
+  to: atrium
+  openTo: platform

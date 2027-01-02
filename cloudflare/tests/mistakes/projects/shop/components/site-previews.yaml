@@ -1,0 +1,8 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Component
+metadata:
+  name: site-previews
+spec:
+  type: web-app
+  repository: github.com/example/site-previews
+  runs: cloudflare

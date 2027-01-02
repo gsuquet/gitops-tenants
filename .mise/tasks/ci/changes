@@ -19,9 +19,9 @@ while [ "$#" -gt 0 ]; do
 done
 
 if [ -n "$base" ]; then
-  changed="$(git -c core.quotePath=false diff --name-only --no-renames "$base" HEAD)"
+  changed="$(git diff -z --name-only --no-renames "$base" HEAD | tr '\0' '\n')"
 else
-  changed="$(git -c core.quotePath=false ls-files)"
+  changed="$(git ls-files -z | tr '\0' '\n')"
 fi
 printf 'Changed files:\n%s\n' "$changed" >&2
 
@@ -38,6 +38,7 @@ needs_check() {
 
 needs_check json_toml '\.(json|toml)$'
 needs_check lock '^\.mise/tasks/lint/lock$'
+needs_check projects '^(platform\.yaml|(cloudflare|groups|people|projects|schemas)/.*|\.mise/tasks/(_lib/common\.sh|lint/(projects|terraform)))$'
 needs_check renovate '^(\.github/renovate\.json|\.mise/tasks/lint/renovate)$'
 needs_check shell '^(\.mise/tasks/|\.editorconfig$)'
 needs_check workflows '^(\.github/workflows/|\.mise/tasks/lint/actions$)'

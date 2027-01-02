@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Limits or rights of one person that differ from everyone's",
+  "properties": {
+    "apiVersion": {
+      "const": "platform.gsuquet.com/v1alpha1"
+    },
+    "kind": {
+      "const": "Person"
+    },
+    "metadata": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "spec": {
+      "additionalProperties": false,
+      "properties": {
+        "limits": {
+          "additionalProperties": false,
+          "properties": {
+            "cost": {
+              "minimum": 0,
+              "type": "number"
+            },
+            "projects": {
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          "required": [
+            "cost",
+            "projects"
+          ],
+          "type": "object"
+        },
+        "runsPlatform": {
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ],
+  "title": "Person",
+  "type": "object"
+}

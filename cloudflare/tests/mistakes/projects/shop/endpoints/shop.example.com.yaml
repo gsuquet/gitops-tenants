@@ -1,0 +1,7 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Endpoint
+metadata:
+  name: shop.example.com
+spec:
+  to: site
+  openTo: internet

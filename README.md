@@ -13,9 +13,11 @@ With gitops-tenants you can deploy the applications of a tenant project to a clu
 folder `clusters/<cluster>/<tenant>/<project>/` holds the manifests of one tenant project, and the cluster's Argo CD
 syncs its `*.yaml` files into the namespace `<tenant>-<project>`, so a merge to `main` is a deployment.
 
-`platform.yaml`, `people/` and `projects/` describe the platform and its projects for
-[`gsuquet/atrium`](https://github.com/gsuquet/atrium), which will read them. They say what is wanted, in the words of
-Atrium. No cluster reads these files, and Argo CD only follows `clusters/`.
+`platform.yaml`, `people/` and `projects/` describe the platform and its projects. They say what is wanted, and no
+tool's settings. The Terraform in [`cloudflare/`](cloudflare/) reads them to make the Workers, the databases, the
+addresses and the sign-in on Cloudflare. The code of a component comes from its own repository. You can write these files by hand, or with
+[`gsuquet/atrium`](https://github.com/gsuquet/atrium): the platform works without it. No cluster reads them, and Argo CD
+only follows `clusters/`.
 
 Unlike [`gsuquet/gitops-platform`](https://github.com/gsuquet/gitops-platform), whose manifests are rendered from
 [`gsuquet/infra`](https://github.com/gsuquet/infra), the manifests here are written by hand by each tenant.
@@ -69,7 +71,7 @@ find clusters -mindepth 3 -maxdepth 3 -type d
    ResourceQuota and a LimitRange. [About tenants](https://github.com/gsuquet/infra/blob/main/docs/explanation/about-tenants.md)
    explains each limit.
 
-3. A project of Atrium is a domain, in the sense of domain-driven design: what belongs together because it serves one
+3. A project in `projects/` is a domain, in the sense of domain-driven design: what belongs together because it serves one
    purpose, such as `developer-platform`. An app is a component in it.
    [A project is a domain](https://github.com/gsuquet/atrium/blob/main/docs/decisions/0013-a-project-is-a-domain.md)
    says why. Each one is a folder of small files, one for each thing. The name in a file is
@@ -85,7 +87,10 @@ find clusters -mindepth 3 -maxdepth 3 -type d
     projects/<project>/endpoints/<address>.yaml     where the address leads, and who can reach it
     ```
 
-    A component that runs on Cloudflare has a Worker of the same name.
+    The files in [`schemas/`](schemas/) say which fields each file can have. A component that runs on Cloudflare has a
+    Worker of the same name, and one named `<component>-previews`. A resource of the type `database` that runs there is
+    a D1 database of the same name. Terraform makes no other type there yet. An endpoint open to
+    `projects` gets no address there, because Workers call each other without one.
     [One file for each thing](https://github.com/gsuquet/atrium/blob/main/docs/decisions/0005-one-file-for-each-thing.md)
     explains the format.
 
@@ -95,10 +100,41 @@ find clusters -mindepth 3 -maxdepth 3 -type d
 2. Squash merge once the checks pass. Argo CD syncs the folder from `main`, prunes the objects whose files were
    removed and reverts changes made by hand in the cluster.
 
+### Put a component online on Cloudflare
+
+1. Merge its files. The job `cloudflare` makes its Workers, databases, sign-in and address.
+2. Deploy the component from its own repository. Its settings, secrets and bindings stay with that deployment.
+
+If Cloudflare refuses the address because the Worker has no code yet, the job fails for that address alone. Start it again
+after the first deployment. For the same reason, give an address that is already open to another component only once that
+one is deployed: the address closes before it opens again. The summary of the job shows the identifiers of the databases, and the audience tag of each
+sign-in.
+
+If the deployment looks at the component afterwards, it needs a pass for the sign-in. Add the component to
+`checked_deployments` in `accounts/cloudflare` of infra, apply it, and add the identifier of the policy
+`deployment-<component>` to [`cloudflare/policies.auto.tfvars.json`](cloudflare/policies.auto.tfvars.json).
+
+### Remove a component
+
+Nothing here can delete a Worker or a database, so a component goes in three steps, and a resource too:
+
+1. Stop its deployments and previews in its own repository: a later one would make the Worker again, without a sign-in.
+   Then mark it as `retired`, with the day until which it is kept. Its addresses close and nobody can sign in to it.
+2. After that day, delete its file, and those of its endpoints, in one pull request. For a resource, take its name out of
+   `uses` too. The check refuses this before that day.
+3. The job `cloudflare` now fails, and changes nothing, until you delete the Worker and the one of its previews, or the
+   database, on Cloudflare. Then start it again.
+
 ### Troubleshoot gitops-tenants
 
 | Issue | Solution |
 |---|---|
+| The check `projects` names a file | Correct what it says. A mistake in one file would stop the changes on Cloudflare for every project. |
+| Terraform cannot destroy a Worker or a database | A component or a resource lost its file, or moved to another place, while it was still on Cloudflare. Bring the file back, or follow [Remove a component](#remove-a-component). |
+| Somebody deleted a Worker that is still wanted | Start the job `cloudflare`, and deploy the component only once it passes: the new Worker has no sign-in before that. |
+| The Terraform state is lost | The bucket keeps no older copy. Set `CLOUDFLARE_CHANGES` to `false`, and write an `import` block for everything that exists before the next run. |
+| Cloudflare says that a Worker exists already | It was deployed before its file was merged, or somebody deleted and deployed it again. No sign-in of a Worker changes until this is solved. Add its name to the set in [`cloudflare/imports.tf`](cloudflare/imports.tf), and take it out after the next run that passes. |
+| infra made a shared policy again | Its identifier is new. Copy it from the output `zero_trust_access_policy_ids` of `accounts/cloudflare` to [`cloudflare/policies.auto.tfvars.json`](cloudflare/policies.auto.tfvars.json). |
 | A file is not synced | Name it `*.yaml`: the Application includes only that pattern. |
 | The sync refuses a resource | Use a kind the AppProject allows, and leave `metadata.namespace` out or set it to the project namespace. |
 | A pod is rejected for its limits | Set explicit limits on a container whose requests exceed the LimitRange defaults (200m CPU, 256Mi memory, 2Gi ephemeral storage). |
@@ -109,8 +145,21 @@ find clusters -mindepth 3 -maxdepth 3 -type d
 
 [`ci.yml`](.github/workflows/ci.yml) and [`pr-title.yml`](.github/workflows/pr-title.yml) check every pull request:
 title, secrets and typos always, and the workflow, shell, YAML, JSON, TOML, Renovate and mise lockfile checks when
-their files change. [`cloudflare.yml`](.github/workflows/cloudflare.yml) shows what the projects ask for on Cloudflare,
-and changes nothing: it has no key. Every check is a mise task of [`.mise/tasks/`](.mise/tasks/), with the tools pinned in
+their files change. Its check `projects` holds the project files against `schemas/`, refuses a change that loses a
+component or a resource, and tests the Terraform with example files, without a key.
+[`cloudflare.yml`](.github/workflows/cloudflare.yml) brings Cloudflare to what the files on `main` ask for: after each
+merge, each hour, and when you start it by hand. It does so only while the repository variable `CLOUDFLARE_CHANGES` is
+`true`. Without it, a start by hand shows the plan and changes nothing. The job needs the environment `cloudflare`,
+limited to `main`, with these secrets:
+
+| Secret | Value |
+|---|---|
+| `CLOUDFLARE_ACCOUNT_ID` | The identifier of the account |
+| `CLOUDFLARE_API_TOKEN` | An account token with `Workers Scripts: Edit`, `D1: Edit`, `Access: Apps and Policies: Edit` and `Zone: Read` |
+| `STATE_ACCESS_KEY_ID`, `STATE_SECRET_ACCESS_KEY`, `STATE_ENDPOINT_URL` | The S3 credentials of the bucket `terraform-state-tenants`, from the outputs of `accounts/cloudflare` in infra |
+| `STATE_ENCRYPTION_KEY` | The key that encrypts the state, from infra. Nobody can read the state without it, and the job stops when it is missing. |
+
+Every check is a mise task of [`.mise/tasks/`](.mise/tasks/), with the tools pinned in
 [`.mise/config.toml`](.mise/config.toml) and its lockfile; `mise tasks` lists them. Run the same checks locally:
 
 ```sh
@@ -126,7 +175,7 @@ Use conventional commits and squash pull requests. Work is tracked in [infra iss
 * [About tenants](https://github.com/gsuquet/infra/blob/main/docs/explanation/about-tenants.md): what isolates a
   tenant project.
 * [About the architecture of Atrium](https://github.com/gsuquet/atrium/blob/main/docs/explanation/about-architecture.md):
-  what it reads in `platform.yaml`, `people/` and `projects/`.
+  how it reads and writes `platform.yaml`, `people/` and `projects/`.
 * [Argo CD](https://argo-cd.readthedocs.io/): how each cluster syncs its folders.
 
 ## How to get help

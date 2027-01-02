@@ -1,0 +1,7 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Endpoint
+metadata:
+  name: x.apps.example.org
+spec:
+  to: site
+  openTo: internet

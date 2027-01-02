@@ -1,0 +1,6 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Person
+metadata:
+  name: lea
+spec:
+  runsPlatform: true

@@ -1,0 +1,28 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Platform
+metadata:
+  name: platform
+spec:
+  domains:
+    - example.com
+  reserved:
+    - example.com
+  first: cheapest
+  limits:
+    projects: 5
+    cost: 25
+  retiredDays: 30
+  places:
+    cloudflare:
+      name: Cloudflare
+      previews: true
+      offers:
+        web-app: 0
+        service: 0
+        background-job: 0
+        database: 0
+    home:
+      name: At home
+      home: true
+      offers:
+        web-app: 0

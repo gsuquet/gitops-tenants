@@ -1,0 +1,413 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "What the platform offers, its prices and limits",
+  "properties": {
+    "apiVersion": {
+      "const": "platform.gsuquet.com/v1alpha1"
+    },
+    "kind": {
+      "const": "Platform"
+    },
+    "metadata": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "const": "platform"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "spec": {
+      "additionalProperties": false,
+      "properties": {
+        "domains": {
+          "items": {
+            "pattern": "^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "first": {
+          "enum": [
+            "cheapest",
+            "home"
+          ]
+        },
+        "limits": {
+          "additionalProperties": false,
+          "properties": {
+            "cost": {
+              "minimum": 0,
+              "type": "number"
+            },
+            "projects": {
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          "required": [
+            "cost",
+            "projects"
+          ],
+          "type": "object"
+        },
+        "notRetired": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array",
+          "uniqueItems": true
+        },
+        "places": {
+          "additionalProperties": {
+            "additionalProperties": false,
+            "properties": {
+              "backups": {
+                "type": "boolean"
+              },
+              "home": {
+                "type": "boolean"
+              },
+              "images": {
+                "type": "boolean"
+              },
+              "name": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "offers": {
+                "additionalProperties": false,
+                "properties": {
+                  "background-job": {
+                    "anyOf": [
+                      {
+                        "minimum": 0,
+                        "type": "number"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "backups": {
+                            "type": "boolean"
+                          },
+                          "cost": {
+                            "minimum": 0,
+                            "type": "number"
+                          },
+                          "largest": {
+                            "exclusiveMinimum": 0,
+                            "type": "number"
+                          },
+                          "speaks": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "cost"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "cache": {
+                    "anyOf": [
+                      {
+                        "minimum": 0,
+                        "type": "number"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "backups": {
+                            "type": "boolean"
+                          },
+                          "cost": {
+                            "minimum": 0,
+                            "type": "number"
+                          },
+                          "largest": {
+                            "exclusiveMinimum": 0,
+                            "type": "number"
+                          },
+                          "speaks": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "cost"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "database": {
+                    "anyOf": [
+                      {
+                        "minimum": 0,
+                        "type": "number"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "backups": {
+                            "type": "boolean"
+                          },
+                          "cost": {
+                            "minimum": 0,
+                            "type": "number"
+                          },
+                          "largest": {
+                            "exclusiveMinimum": 0,
+                            "type": "number"
+                          },
+                          "speaks": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "cost"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "file-storage": {
+                    "anyOf": [
+                      {
+                        "minimum": 0,
+                        "type": "number"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "backups": {
+                            "type": "boolean"
+                          },
+                          "cost": {
+                            "minimum": 0,
+                            "type": "number"
+                          },
+                          "largest": {
+                            "exclusiveMinimum": 0,
+                            "type": "number"
+                          },
+                          "speaks": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "cost"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "queue": {
+                    "anyOf": [
+                      {
+                        "minimum": 0,
+                        "type": "number"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "backups": {
+                            "type": "boolean"
+                          },
+                          "cost": {
+                            "minimum": 0,
+                            "type": "number"
+                          },
+                          "largest": {
+                            "exclusiveMinimum": 0,
+                            "type": "number"
+                          },
+                          "speaks": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "cost"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "scheduled-task": {
+                    "anyOf": [
+                      {
+                        "minimum": 0,
+                        "type": "number"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "backups": {
+                            "type": "boolean"
+                          },
+                          "cost": {
+                            "minimum": 0,
+                            "type": "number"
+                          },
+                          "largest": {
+                            "exclusiveMinimum": 0,
+                            "type": "number"
+                          },
+                          "speaks": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "cost"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "service": {
+                    "anyOf": [
+                      {
+                        "minimum": 0,
+                        "type": "number"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "backups": {
+                            "type": "boolean"
+                          },
+                          "cost": {
+                            "minimum": 0,
+                            "type": "number"
+                          },
+                          "largest": {
+                            "exclusiveMinimum": 0,
+                            "type": "number"
+                          },
+                          "speaks": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "cost"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "web-app": {
+                    "anyOf": [
+                      {
+                        "minimum": 0,
+                        "type": "number"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "backups": {
+                            "type": "boolean"
+                          },
+                          "cost": {
+                            "minimum": 0,
+                            "type": "number"
+                          },
+                          "largest": {
+                            "exclusiveMinimum": 0,
+                            "type": "number"
+                          },
+                          "speaks": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "cost"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  }
+                },
+                "type": "object"
+              },
+              "previews": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "type": "object"
+          },
+          "minProperties": 1,
+          "type": "object"
+        },
+        "reserved": {
+          "items": {
+            "pattern": "^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$",
+            "type": "string"
+          },
+          "type": "array",
+          "uniqueItems": true
+        },
+        "resources": {
+          "additionalProperties": false,
+          "properties": {
+            "cache": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "database": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "file-storage": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "queue": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "retiredDays": {
+          "maximum": 3650,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "domains",
+        "first",
+        "limits",
+        "places",
+        "retiredDays"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ],
+  "title": "Platform",
+  "type": "object"
+}

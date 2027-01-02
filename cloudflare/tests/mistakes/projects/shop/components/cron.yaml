@@ -1,0 +1,8 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Component
+metadata:
+  name: cron
+spec:
+  type: background-job
+  repository: github.com/example/cron
+  runs: cloudflare

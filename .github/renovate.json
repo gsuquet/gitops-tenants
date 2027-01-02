@@ -46,15 +46,42 @@
     {
       "automerge": true,
       "automergeStrategy": "squash",
-      "description": "Dev tools automerge: patch and minor only. A grouped PR automerges only if every update in it does, and majors get their own PR",
+      "description": "Dev tools automerge: patch and minor only, without the Terraform CLI that has its own rule. A grouped PR automerges only if every update in it does, and majors get their own PR",
       "matchManagers": [
         "mise",
         "github-actions"
+      ],
+      "matchPackageNames": [
+        "!terraform",
+        "!hashicorp/terraform"
       ],
       "matchUpdateTypes": [
         "patch",
         "minor"
       ]
+    },
+    {
+      "description": "Terraform CLI: the mise tool and every required_version move together (exact pins must match)",
+      "groupName": "terraform cli",
+      "groupSlug": "terraform-cli",
+      "matchPackageNames": [
+        "terraform",
+        "hashicorp/terraform"
+      ],
+      "semanticCommitScope": "terraform"
+    },
+    {
+      "description": "Terraform providers: root and child modules pin the same exact version, so one PR updates them all; review the plan before merging",
+      "groupName": "terraform providers",
+      "groupSlug": "terraform-providers",
+      "matchDepTypes": [
+        "provider",
+        "required_provider"
+      ],
+      "matchManagers": [
+        "terraform"
+      ],
+      "semanticCommitScope": "terraform"
     },
     {
       "description": "Lock file maintenance PRs use the lock scope",

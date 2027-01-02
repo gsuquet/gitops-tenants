@@ -1,12 +1,10 @@
-apiVersion: atrium.gsuquet.com/v1alpha1
+apiVersion: platform.gsuquet.com/v1alpha1
 kind: Platform
 metadata:
   name: platform
 spec:
   domains:
     - gsuquet.com
-  reserved:
-    - atrium.gsuquet.com
   first: cheapest
   limits:
     projects: 5
@@ -20,3 +18,8 @@ spec:
       previews: true
       offers:
         web-app: 0
+        database:
+          cost: 0
+          largest: 0.5
+          speaks: SQLite
+          backups: true

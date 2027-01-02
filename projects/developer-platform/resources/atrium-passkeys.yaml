@@ -1,0 +1,7 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Resource
+metadata:
+  name: atrium-passkeys
+spec:
+  type: database
+  runs: cloudflare

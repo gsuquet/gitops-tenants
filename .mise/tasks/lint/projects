@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+#MISE description="Check platform.yaml, people/, groups/ and projects/ against schemas/, and that a change loses no component or resource"
+#MISE dir="{{config_root}}"
+#USAGE flag "--base <rev>" help="Revision before the change (default or empty: check the files alone)"
+set -euo pipefail
+
+# shellcheck source=SCRIPTDIR/../_lib/common.sh
+source .mise/tasks/_lib/common.sh
+
+require git jq jsonschema terraform
+
+base=""
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --base)
+      base="${2:-}"
+      shift 2
+      ;;
+    *) fail "unknown argument: $1" ;;
+  esac
+done
+
+failures=0
+check() {
+  local schema="schemas/$1.schema.json" path
+  shift
+  for path in "$@"; do
+    [ -e "$path" ] || continue
+    jsonschema validate "$schema" "$path" > /dev/null || failures=$((failures + 1))
+  done
+}
+
+[ -f platform.yaml ] || fail "platform.yaml is missing"
+
+shopt -s dotglob nullglob
+check platform platform.yaml
+check person people/*.yaml
+check group groups/*.yaml
+check project projects/*/project.yaml
+check component projects/*/components/*.yaml
+check resource projects/*/resources/*.yaml
+check endpoint projects/*/endpoints/*.yaml
+[ "$failures" -eq 0 ] || fail "$failures file(s) do not fit their schema"
+log_info "The files fit their schemas"
+
+[ -n "$base" ] || exit 0
+
+before="$(mktemp -d)"
+trap 'rm -rf "$before"' EXIT
+git archive "$base" | tar -x -C "$before"
+
+read_file() {
+  printf 'jsonencode(try(yamldecode(file("%s")).spec, {}))\n' "$1" | terraform -chdir="$before" console | jq -r 'fromjson | '"$2"
+}
+
+today="$(date -u +%F)"
+last_day='.retired.until // "" | .[:10]'
+for old in "$before"/projects/*/{components,resources}/*.yaml; do
+  path="${old#"$before"/}"
+  same=(projects/*/"${path#projects/*/}")
+  if [ "${#same[@]}" -gt 0 ]; then
+    was="$(read_file "$old" '.runs // ""')"
+    is="$(read_file "$PWD/${same[0]}" '.runs // ""')"
+    [ -z "$was" ] || [ "$was" = "$is" ] || {
+      log_error "$path: it cannot move from $was to another place. Make a new one there, and retire this one."
+      failures=$((failures + 1))
+    }
+    continue
+  fi
+  until="$(read_file "$old" "$last_day")"
+  project="${old%/*/*}/project.yaml"
+  [ -n "$until" ] || until="$(read_file "$project" "$last_day")"
+  if [ -z "$until" ]; then
+    log_error "$path: mark it as retired instead of deleting it, so that nothing is lost by accident."
+    failures=$((failures + 1))
+  elif [[ ! "$until" < "$today" ]]; then
+    log_error "$path: it is kept until $until."
+    failures=$((failures + 1))
+  fi
+done
+[ "$failures" -eq 0 ] || fail "This change would lose something"
+log_info "The change loses no component and no resource"
