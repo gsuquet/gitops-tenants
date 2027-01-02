@@ -1,0 +1,8 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Component
+metadata:
+  name: till
+spec:
+  type: web-app
+  repository: https://github.com/Example/Till.git
+  runs: cloudflare

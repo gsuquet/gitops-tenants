@@ -1,0 +1,9 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Repository
+metadata:
+  name: shop
+spec:
+  description: The front and the back of the shop
+  visibility: public
+  checks:
+    - test

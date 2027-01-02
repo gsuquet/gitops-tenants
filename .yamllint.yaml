@@ -11,8 +11,9 @@ rules:
       /people/
       /groups/
       /projects/
+      /repositories/
       /types/
-      /cloudflare/**/tests/*/
+      /platform/**/tests/*/
   line-length:
     max: 120
     allow-non-breakable-inline-mappings: true

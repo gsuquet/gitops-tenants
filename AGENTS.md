@@ -11,15 +11,16 @@ Read [`README.md`](README.md) before structural changes.
 * Tenant manifests live in `clusters/<cluster>/<tenant>/<project>/*.yaml`, one resource per file, with only the
   kinds the tenant's AppProject allows. Onboarding a tenant or a project happens in
   [`gsuquet/infra`](https://github.com/gsuquet/infra), not here.
-* `platform.yaml`, `types/`, `people/` and `projects/` are in the format of `schemas/`, one file per thing, which
-  [`gsuquet/atrium`](https://github.com/gsuquet/atrium) reads and writes too. They describe only what exists or is
+* `platform.yaml`, `types/`, `people/`, `projects/` and `repositories/` are in the format of `schemas/`, one
+  file per thing. [`gsuquet/atrium`](https://github.com/gsuquet/atrium) reads and writes them too, except
+  `repositories/`. They describe only what exists or is
   wanted, never the settings of a tool, except what only one provider needs, under `provider`, and what a type
   `makes`. A type is plain data, never a template. A project is a domain, named after its purpose and never after a
   repository.
 * OpenTofu is read-only for agents: only `mise run lint:terraform`, `mise run lint:projects` and
   `mise run test:projects`, which need no key.
-  Never `apply`, `destroy`, `import`, `state` or anything that reads remote state or calls Cloudflare. `cloudflare/`
-  has no Kubernetes or Helm provider: a cluster fetches its state from Git.
+  Never `apply`, `destroy`, `import`, `state` or anything that reads remote state or calls Cloudflare or GitHub.
+  `platform/` has no Kubernetes or Helm provider: a cluster fetches its state from Git.
 * Never commit a Secret with real data: the repository is public.
 * Public repository: never write employer or client names, nor words that label a context as work or
   personal. Before each commit, check `git grep` for them.

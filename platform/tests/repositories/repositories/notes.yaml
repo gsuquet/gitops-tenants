@@ -1,0 +1,7 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Repository
+metadata:
+  name: notes
+spec:
+  description: What the shop has to remember
+  visibility: private

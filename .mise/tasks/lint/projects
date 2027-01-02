@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Check platform.yaml, people/, groups/, projects/ and types/ against schemas/, and that a change loses no component or resource"
+#MISE description="Check platform.yaml, people/, groups/, projects/, repositories/ and types/ against schemas/, and that a change loses no component or resource"
 #MISE dir="{{config_root}}"
 #USAGE flag "--base <rev>" help="Revision before the change (default or empty: check the files alone)"
 set -euo pipefail
@@ -41,6 +41,7 @@ check component projects/*/components/*.yaml
 check resource projects/*/resources/*.yaml
 check endpoint projects/*/endpoints/*.yaml
 check release projects/*/releases/*.yaml
+check repository repositories/*.yaml
 check component-type types/components/*.yaml
 check resource-type types/resources/*.yaml
 [ "$failures" -eq 0 ] || fail "$failures file(s) do not fit their schema"

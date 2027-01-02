@@ -10,7 +10,7 @@ require git jq jsonschema tofu
 
 copy="$(mktemp -d)"
 trap 'rm -rf "$copy"' EXIT
-cp -RL cloudflare/tests/storage/. schemas "$copy"
+cp -RL platform/tests/storage/. schemas "$copy"
 cp .mise/tasks/lint/projects "$copy/check"
 mkdir -p "$copy/.mise/tasks/_lib"
 cp .mise/tasks/_lib/common.sh "$copy/.mise/tasks/_lib/"

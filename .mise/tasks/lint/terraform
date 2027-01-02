@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Check cloudflare/: fmt, validate and tofu test, with a mocked provider and without a key"
+#MISE description="Check platform/: fmt, validate and tofu test, with a mocked provider and without a key"
 #MISE dir="{{config_root}}"
 set -euo pipefail
 
@@ -11,10 +11,10 @@ require tofu
 data="$(mktemp -d)"
 trap 'rm -rf "$data"' EXIT
 
-tofu fmt -check -diff -recursive cloudflare || fail "Run 'tofu fmt -recursive cloudflare'"
+tofu fmt -check -diff -recursive platform || fail "Run 'tofu fmt -recursive platform'"
 
 export TF_DATA_DIR="$data" TF_VAR_state_encryption_key="only-for-the-tests"
-tofu -chdir=cloudflare init -backend=false -input=false -no-color -lockfile=readonly > /dev/null
-tofu -chdir=cloudflare validate -no-color
-tofu -chdir=cloudflare test -no-color
-log_info "cloudflare/ is valid"
+tofu -chdir=platform init -backend=false -input=false -no-color -lockfile=readonly > /dev/null
+tofu -chdir=platform validate -no-color
+tofu -chdir=platform test -no-color
+log_info "platform/ is valid"

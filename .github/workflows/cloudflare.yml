@@ -30,6 +30,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: cloudflare
+    outputs:
+      made: ${{ steps.make.outcome }}
     permissions:
       contents: read
     env:
@@ -50,21 +52,30 @@ jobs:
           minimum_release_age: 3d
           install_args: opentofu
 
-      - name: Make on Cloudflare what the files ask for
+      - name: Make on Cloudflare and GitHub what the files ask for
+        id: make
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.STATE_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.STATE_SECRET_ACCESS_KEY }}
           TF_VAR_state_encryption_key: ${{ secrets.STATE_ENCRYPTION_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          GITHUB_APP_ID: ${{ secrets.REPOSITORIES_APP_ID }}
+          GITHUB_APP_INSTALLATION_ID: ${{ secrets.REPOSITORIES_APP_INSTALLATION_ID }}
+          GITHUB_APP_PEM_FILE: ${{ secrets.REPOSITORIES_APP_KEY }}
           TF_VAR_account_id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TF_VAR_token_maker: ${{ secrets.CLOUDFLARE_TOKEN_MAKER }}
           TF_VAR_catalog_token: ${{ secrets.BASIN_CATALOG_TOKEN }}
           TF_VAR_database_passwords: ${{ secrets.DATABASE_PASSWORDS || '{}' }}
         run: |
           : "${TF_VAR_state_encryption_key:?the secret STATE_ENCRYPTION_KEY is missing}"
+          : "${TF_VAR_token_maker:?the secret CLOUDFLARE_TOKEN_MAKER is missing}"
+          : "${GITHUB_APP_ID:?the secret REPOSITORIES_APP_ID is missing}"
+          : "${GITHUB_APP_INSTALLATION_ID:?the secret REPOSITORIES_APP_INSTALLATION_ID is missing}"
+          : "${GITHUB_APP_PEM_FILE:?the secret REPOSITORIES_APP_KEY is missing}"
           .mise/tasks/ci/mask <<< "$TF_VAR_database_passwords"
-          tofu -chdir=cloudflare init -no-color -lockfile=readonly
-          tofu -chdir=cloudflare plan -no-color -out="$RUNNER_TEMP/plan"
-          tofu -chdir=cloudflare apply -no-color "$RUNNER_TEMP/plan"
+          tofu -chdir=platform init -no-color -lockfile=readonly
+          tofu -chdir=platform plan -no-color -out="$RUNNER_TEMP/plan"
+          tofu -chdir=platform apply -no-color "$RUNNER_TEMP/plan"
 
       - name: Fail when something waits for its secret
         env:
@@ -72,7 +83,7 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.STATE_SECRET_ACCESS_KEY }}
           TF_VAR_state_encryption_key: ${{ secrets.STATE_ENCRYPTION_KEY }}
         run: |
-          waiting="$(tofu -chdir=cloudflare output -json without_secret | jq -r 'join(", ")')"
+          waiting="$(tofu -chdir=platform output -json without_secret | jq -r 'join(", ")')"
           [ -z "$waiting" ] && exit 0
           echo "::error::Everything else is made. These wait for their secret: $waiting"
           exit 1
@@ -84,8 +95,57 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.STATE_SECRET_ACCESS_KEY }}
           TF_VAR_state_encryption_key: ${{ secrets.STATE_ENCRYPTION_KEY }}
         run: |
-          tofu -chdir=cloudflare output -no-color > "$RUNNER_TEMP/made.txt"
-          { printf '```text\n'; cat "$RUNNER_TEMP/made.txt"; printf '```\n'; } >> "$GITHUB_STEP_SUMMARY"
+          tofu -chdir=platform output -json > "$RUNNER_TEMP/outputs.json"
+          jq 'del(.given) | map_values(select(.sensitive | not) | .value)' "$RUNNER_TEMP/outputs.json" \
+            > "$RUNNER_TEMP/made.json"
+          { printf '```json\n'; cat "$RUNNER_TEMP/made.json"; printf '```\n'; } >> "$GITHUB_STEP_SUMMARY"
+
+  storage:
+    name: storage
+    needs: cloudflare
+    if: ${{ !cancelled() && vars.CLOUDFLARE_CHANGES == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: cloudflare
+    permissions:
+      contents: read
+    env:
+      AWS_ENDPOINT_URL_S3: ${{ secrets.STATE_ENDPOINT_URL }}
+      TF_IN_AUTOMATION: "true"
+      TF_INPUT: "false"
+    steps:
+      - name: Check out the newest files
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: main
+
+      - name: Install node opentofu
+        uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+        with:
+          cache: false
+          minimum_release_age: 3d
+          install_args: node opentofu
+
+      - name: Read which storage the files give to each Worker
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.STATE_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.STATE_SECRET_ACCESS_KEY }}
+          TF_VAR_state_encryption_key: ${{ secrets.STATE_ENCRYPTION_KEY }}
+        run: |
+          : "${TF_VAR_state_encryption_key:?the secret STATE_ENCRYPTION_KEY is missing}"
+          tofu -chdir=platform init -no-color -lockfile=readonly
+          tofu -chdir=platform output -json given > "$RUNNER_TEMP/given.json"
+
+      - name: Say that the comparison may be with older files
+        if: needs.cloudflare.outputs.made != 'success'
+        run: echo "::warning::The job cloudflare did not pass, so this may compare with the files of an earlier run"
+
+      - name: Fail when a Worker reaches other storage
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node checks/storage.mjs "$RUNNER_TEMP/given.json"
 
   cloudflare-plan:
     name: cloudflare-plan
@@ -113,18 +173,26 @@ jobs:
           minimum_release_age: 3d
           install_args: opentofu
 
-      - name: Show what the files ask for on Cloudflare, and change nothing
+      - name: Show what the files ask for on Cloudflare and GitHub, and change nothing
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.STATE_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.STATE_SECRET_ACCESS_KEY }}
           TF_VAR_state_encryption_key: ${{ secrets.STATE_ENCRYPTION_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          GITHUB_APP_ID: ${{ secrets.REPOSITORIES_APP_ID }}
+          GITHUB_APP_INSTALLATION_ID: ${{ secrets.REPOSITORIES_APP_INSTALLATION_ID }}
+          GITHUB_APP_PEM_FILE: ${{ secrets.REPOSITORIES_APP_KEY }}
           TF_VAR_account_id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TF_VAR_token_maker: ${{ secrets.CLOUDFLARE_TOKEN_MAKER }}
           TF_VAR_catalog_token: ${{ secrets.BASIN_CATALOG_TOKEN }}
           TF_VAR_database_passwords: ${{ secrets.DATABASE_PASSWORDS || '{}' }}
         run: |
           : "${TF_VAR_state_encryption_key:?the secret STATE_ENCRYPTION_KEY is missing}"
+          : "${TF_VAR_token_maker:?the secret CLOUDFLARE_TOKEN_MAKER is missing}"
+          : "${GITHUB_APP_ID:?the secret REPOSITORIES_APP_ID is missing}"
+          : "${GITHUB_APP_INSTALLATION_ID:?the secret REPOSITORIES_APP_INSTALLATION_ID is missing}"
+          : "${GITHUB_APP_PEM_FILE:?the secret REPOSITORIES_APP_KEY is missing}"
           .mise/tasks/ci/mask <<< "$TF_VAR_database_passwords"
-          tofu -chdir=cloudflare init -no-color -lockfile=readonly
-          tofu -chdir=cloudflare plan -no-color -lock=false | tee "$RUNNER_TEMP/plan.txt"
+          tofu -chdir=platform init -no-color -lockfile=readonly
+          tofu -chdir=platform plan -no-color -lock=false | tee "$RUNNER_TEMP/plan.txt"
           { printf '```text\n'; cat "$RUNNER_TEMP/plan.txt"; printf '```\n'; } >> "$GITHUB_STEP_SUMMARY"
