@@ -38,7 +38,7 @@ needs_check() {
 
 needs_check json_toml '\.(json|toml)$'
 needs_check lock '^\.mise/tasks/lint/lock$'
-needs_check projects '^(platform\.yaml|(cloudflare|groups|people|projects|schemas|types)/.*|\.mise/tasks/(_lib/common\.sh|lint/(projects|terraform)|test/projects))$'
+needs_check projects '^(platform\.yaml|(checks|cloudflare|groups|people|projects|schemas|types)/.*|\.mise/tasks/(_lib/common\.sh|lint/(projects|terraform)|test/(projects|storage)))$'
 needs_check renovate '^(\.github/renovate\.json|\.mise/tasks/lint/renovate)$'
 needs_check shell '^(\.mise/tasks/|\.editorconfig$)'
 needs_check workflows '^(\.github/workflows/|\.mise/tasks/lint/actions$)'
