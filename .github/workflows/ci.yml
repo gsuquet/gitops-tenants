@@ -66,7 +66,7 @@ jobs:
           fetch-depth: 0
 
       - name: Install betterleaks
-        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
         with:
           cache: false
           minimum_release_age: 3d
@@ -98,7 +98,7 @@ jobs:
           persist-credentials: false
 
       - name: Install typos
-        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
         with:
           cache: false
           minimum_release_age: 3d
@@ -122,7 +122,7 @@ jobs:
           persist-credentials: false
 
       - name: Install actionlint shellcheck zizmor
-        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
         with:
           cache: false
           minimum_release_age: 3d
@@ -148,7 +148,7 @@ jobs:
           persist-credentials: false
 
       - name: Install uv pypi:yamllint
-        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
         with:
           cache: false
           minimum_release_age: 3d
@@ -172,7 +172,7 @@ jobs:
           persist-credentials: false
 
       - name: Install uv pypi:pre-commit-hooks
-        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
         with:
           cache: false
           minimum_release_age: 3d
@@ -196,7 +196,7 @@ jobs:
           persist-credentials: false
 
       - name: Install jq
-        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
         with:
           cache: false
           minimum_release_age: 3d
@@ -223,7 +223,7 @@ jobs:
           fetch-depth: 2
 
       - name: Install jsonschema opentofu
-        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
         with:
           cache: false
           minimum_release_age: 3d
@@ -255,7 +255,7 @@ jobs:
           persist-credentials: false
 
       - name: Install helm jq yq
-        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
         with:
           cache: false
           minimum_release_age: 3d
@@ -292,7 +292,7 @@ jobs:
           persist-credentials: false
 
       - name: Install jq jsonschema github:renovatebot/renovate
-        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
         with:
           cache: false
           minimum_release_age: 3d
@@ -316,7 +316,7 @@ jobs:
           persist-credentials: false
 
       - name: Install shellcheck shfmt
-        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
         with:
           cache: false
           minimum_release_age: 3d
