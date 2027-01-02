@@ -1,0 +1,12 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: ResourceType
+metadata:
+  name: database
+spec:
+  name: Database
+  hint: For a test.
+  order: 3
+  suffix: datab
+  places:
+    moon:
+      cost: 0

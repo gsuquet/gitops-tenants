@@ -16,24 +16,10 @@ spec:
     cloudflare:
       name: Cloudflare
       previews: true
-      offers:
-        web-app: 0
-        service: 0
-        background-job: 0
-        database: 0
-        file-storage: 0
-        queue: 0
-        cache: 0
-        analytics: 0
-        git-storage: 0
-        event-stream: 0
     elsewhere:
       name: Elsewhere
-      offers:
-        database: 0
+      images: true
     home:
       name: At home
       home: true
-      offers:
-        web-app: 0
-        database: 0
+      images: true

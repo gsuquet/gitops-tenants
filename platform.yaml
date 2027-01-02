@@ -16,10 +16,3 @@ spec:
     cloudflare:
       name: Cloudflare
       previews: true
-      offers:
-        web-app: 0
-        database:
-          cost: 0
-          largest: 0.5
-          speaks: SQLite
-          backups: true

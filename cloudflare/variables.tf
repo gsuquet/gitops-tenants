@@ -21,7 +21,7 @@ variable "catalog_token" {
 }
 
 variable "folder" {
-  description = "Folder that holds platform.yaml and projects/"
+  description = "Folder that holds platform.yaml, types/ and projects/"
   type        = string
   default     = ".."
   nullable    = false

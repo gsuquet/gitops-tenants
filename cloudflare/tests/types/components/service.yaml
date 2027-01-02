@@ -1,0 +1,15 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: ComponentType
+metadata:
+  name: service
+spec:
+  name: Service
+  hint: Other components or programs call it.
+  order: 2
+  answers: true
+  places:
+    cloudflare:
+      cost: 0
+      makes: worker
+    home:
+      cost: 0

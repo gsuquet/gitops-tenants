@@ -1,0 +1,14 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: ResourceType
+metadata:
+  name: event-stream
+spec:
+  name: Event stream
+  hint: For events that several components read, in their order.
+  order: 5
+  suffix: events
+  loss: Its events can be lost
+  places:
+    cloudflare:
+      cost: 0
+      makes: k2

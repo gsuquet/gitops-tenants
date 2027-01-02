@@ -100,7 +100,7 @@ run "it_refuses_what_it_does_not_make" {
   expect_failures = [terraform_data.files]
 
   assert {
-    condition     = local.mistakes == ["projects/shop/resources/news.yaml: OpenTofu makes no event-stream on cloudflare yet."]
+    condition     = local.mistakes == ["types/resources/event-stream.yaml: OpenTofu makes artifacts, basin, d1, kv, queues, r2 on cloudflare, and no k2."]
     error_message = "Only the event stream is a mistake, and the mistakes are: ${join(" ", local.mistakes)}"
   }
 }
@@ -117,9 +117,60 @@ run "it_names_each_mistake_of_the_storage" {
   assert {
     condition = local.mistakes == [
       "projects/shop/resources/ab.yaml: its name needs 3 characters at least.",
-      "projects/shop/resources/mail.yaml: only a database that runs elsewhere can have hyperdrive.",
-      "projects/shop/resources/near.yaml: only a database that runs elsewhere can have hyperdrive.",
+      "projects/shop/resources/ev.yaml: its name needs 3 characters at least.",
+      "projects/shop/resources/mail.yaml: only the type database can have hyperdrive, and only elsewhere.",
+      "projects/shop/resources/near.yaml: only the type database can have hyperdrive, and only elsewhere.",
       "projects/house/resources/diary.yaml: house stays at home, so Cloudflare cannot reach it.",
+    ]
+    error_message = "The mistakes are:\n${join("\n", local.mistakes)}"
+  }
+}
+
+run "it_names_each_mistake_of_the_types" {
+  command = plan
+
+  variables {
+    folder = "tests/type-mistakes"
+  }
+
+  expect_failures = [terraform_data.files]
+
+  assert {
+    condition = local.mistakes == [
+      "types/notes.yaml: no file belongs here.",
+      "projects/shop/components/robot.yaml: types/components/robot.yaml is missing.",
+      "projects/shop/resources/photos.yaml: cloudflare offers no file-storage.",
+      "projects/shop/resources/mail.yaml: queue has no size to choose.",
+      "site: two types have this name.",
+      "types/resources/database.yaml: platform.yaml has no place moon.",
+      "types/components/robot-arm.yaml: OpenTofu makes worker on cloudflare, and no other thing.",
+      "types/components/site.yaml: OpenTofu makes worker on cloudflare, and no pages.",
+      "types/resources/cache.yaml: OpenTofu makes artifacts, basin, d1, kv, queues, r2 on cloudflare, and no other thing.",
+      "types/resources/vault.yaml: it is not offered at its keeper, home.",
+      "types/resources/vault.yaml: every place has to say what it speaks, or none.",
+      "types/resources/ledger.yaml: it writes what it speaks in two ways.",
+    ]
+    error_message = "The mistakes are:\n${join("\n", local.mistakes)}"
+  }
+}
+
+run "it_names_each_mistake_of_the_releases" {
+  command = plan
+
+  variables {
+    folder = "tests/releases"
+  }
+
+  expect_failures = [terraform_data.files]
+
+  assert {
+    condition = local.mistakes == [
+      "projects/shop/components/far.yaml: elsewhere offers no web-app.",
+      "projects/shop/releases/loose.yaml: its image needs a version and a digest.",
+      "projects/shop/releases/gone.yaml: shop has no component gone.",
+      "projects/shop/releases/far.yaml: far runs on elsewhere, which runs no image, so its version comes from its deployment.",
+      "projects/shop/releases/site.yaml: site runs on cloudflare, which runs no image, so its version comes from its deployment.",
+      "projects/shop/releases/other.yaml: it runs images.example.com/mia/other, but projects/shop/components/other.yaml says images.example.com/lea/other.",
     ]
     error_message = "The mistakes are:\n${join("\n", local.mistakes)}"
   }

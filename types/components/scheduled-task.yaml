@@ -1,0 +1,9 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: ComponentType
+metadata:
+  name: scheduled-task
+spec:
+  name: Scheduled task
+  hint: It runs at set times, then stops.
+  order: 4
+  answers: false

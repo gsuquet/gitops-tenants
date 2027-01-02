@@ -1,0 +1,13 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: ComponentType
+metadata:
+  name: background-job
+spec:
+  name: Background job
+  hint: It works all the time, and nobody calls it.
+  order: 3
+  answers: false
+  places:
+    cloudflare:
+      cost: 0
+      makes: worker

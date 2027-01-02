@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A type of component, and the places that can run it",
+  "properties": {
+    "apiVersion": {
+      "const": "platform.gsuquet.com/v1alpha1"
+    },
+    "kind": {
+      "const": "ComponentType"
+    },
+    "metadata": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "pattern": "^[a-z0-9]([a-z0-9-]{0,52}[a-z0-9])?$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "spec": {
+      "additionalProperties": false,
+      "properties": {
+        "answers": {
+          "description": "Whether it answers calls, so that an address can lead to it",
+          "type": "boolean"
+        },
+        "hint": {
+          "description": "What it is for, in one sentence",
+          "minLength": 1,
+          "type": "string"
+        },
+        "name": {
+          "description": "What people call it",
+          "minLength": 1,
+          "type": "string"
+        },
+        "order": {
+          "description": "Its position when somebody chooses a type",
+          "maximum": 1000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "places": {
+          "additionalProperties": {
+            "additionalProperties": false,
+            "properties": {
+              "cost": {
+                "description": "Price of one, each month",
+                "minimum": 0,
+                "type": "number"
+              },
+              "makes": {
+                "description": "What makes it there, for the tool that does. For Cloudflare, cloudflare/checks.tf lists what OpenTofu can make",
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "cost"
+            ],
+            "type": "object"
+          },
+          "description": "The places of platform.yaml that offer it",
+          "minProperties": 1,
+          "type": "object"
+        }
+      },
+      "required": [
+        "answers",
+        "hint",
+        "name",
+        "order"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ],
+  "title": "ComponentType",
+  "type": "object"
+}

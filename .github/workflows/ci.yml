@@ -233,6 +233,9 @@ jobs:
           MERGE_COMMIT_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
         run: mise run lint:projects --base "$MERGE_COMMIT_BASE"
 
+      - name: Test that the check refuses to lose something
+        run: mise run test:projects
+
       - name: Test the rules on example files, then on the files of this repository
         run: mise run lint:terraform
 

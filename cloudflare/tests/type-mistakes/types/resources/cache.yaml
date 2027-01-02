@@ -1,0 +1,12 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: ResourceType
+metadata:
+  name: cache
+spec:
+  name: Cache
+  hint: For a test.
+  order: 4
+  suffix: cache
+  places:
+    cloudflare:
+      cost: 0

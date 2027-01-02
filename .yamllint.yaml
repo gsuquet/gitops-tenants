@@ -11,6 +11,7 @@ rules:
       /people/
       /groups/
       /projects/
+      /types/
       /cloudflare/**/tests/*/
   line-length:
     max: 120

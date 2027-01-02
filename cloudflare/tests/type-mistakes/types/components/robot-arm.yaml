@@ -1,0 +1,13 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: ComponentType
+metadata:
+  name: robot-arm
+spec:
+  name: Robot arm
+  hint: For a test.
+  order: 2
+  answers: false
+  places:
+    cloudflare:
+      cost: 0
+      makes:

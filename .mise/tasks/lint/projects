@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Check platform.yaml, people/, groups/ and projects/ against schemas/, and that a change loses no component or resource"
+#MISE description="Check platform.yaml, people/, groups/, projects/ and types/ against schemas/, and that a change loses no component or resource"
 #MISE dir="{{config_root}}"
 #USAGE flag "--base <rev>" help="Revision before the change (default or empty: check the files alone)"
 set -euo pipefail
@@ -40,6 +40,9 @@ check project projects/*/project.yaml
 check component projects/*/components/*.yaml
 check resource projects/*/resources/*.yaml
 check endpoint projects/*/endpoints/*.yaml
+check release projects/*/releases/*.yaml
+check component-type types/components/*.yaml
+check resource-type types/resources/*.yaml
 [ "$failures" -eq 0 ] || fail "$failures file(s) do not fit their schema"
 log_info "The files fit their schemas"
 
@@ -51,6 +54,12 @@ git archive "$base" | tar -x -C "$before"
 
 read_file() {
   printf 'jsonencode(try(yamldecode(file("%s")).spec, {}))\n' "$1" | tofu -chdir="$before" console | jq -r 'fromjson | '"$2"
+}
+
+made_of() {
+  local type
+  type="$(read_file "$1/$2" '.type // ""')"
+  read_file "$1/types/$3/$type.yaml" ".places[\"$4\"].makes // \"\""
 }
 
 today="$(date -u +%F)"
@@ -67,6 +76,13 @@ for old in "$before"/projects/*/{components,resources}/*.yaml; do
     }
     [[ "$path" == */components/* ]] || [ "$(read_file "$old" '.type // ""')" = "$(read_file "$PWD/${same[0]}" '.type // ""')" ] || {
       log_error "$path: its type cannot change. Make a new one, and retire this one."
+      failures=$((failures + 1))
+    }
+    folder="$(basename "${path%/*}")"
+    made="$(made_of "$before" "$path" "$folder" "$was")"
+    makes="$(made_of "$PWD" "${same[0]}" "$folder" "$was")"
+    [ -z "$made" ] || [ "$made" = "$makes" ] || {
+      log_error "$path: $was made it as $made. Its type was $(read_file "$old" '.type // ""'), and is now $(read_file "$PWD/${same[0]}" '.type // ""'), which makes ${makes:-nothing} there. Correct the type of this file, or the file of the type."
       failures=$((failures + 1))
     }
     reached='.provider.cloudflare | has("hyperdrive")?'

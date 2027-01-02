@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+#MISE description="Test that lint:projects refuses a change of a type that something still uses, and other losses, on a copy of the storage example"
+#MISE dir="{{config_root}}"
+set -euo pipefail
+
+# shellcheck source=SCRIPTDIR/../_lib/common.sh
+source .mise/tasks/_lib/common.sh
+
+require git jq jsonschema tofu
+
+copy="$(mktemp -d)"
+trap 'rm -rf "$copy"' EXIT
+cp -RL cloudflare/tests/storage/. schemas "$copy"
+cp .mise/tasks/lint/projects "$copy/check"
+mkdir -p "$copy/.mise/tasks/_lib"
+cp .mise/tasks/_lib/common.sh "$copy/.mise/tasks/_lib/"
+unset "${!GIT_@}"
+in_copy() { git -C "$copy" -c user.name=test -c user.email=test@example.com -c commit.gpgsign=false "$@"; }
+mkdir "$copy/projects/shop/components"
+cat > "$copy/projects/shop/components/site.yaml" << 'YAML'
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Component
+metadata:
+  name: site
+spec:
+  type: web-app
+  repository: code.example.com/lea/site
+  runs: cloudflare
+YAML
+in_copy init -q
+in_copy add .
+in_copy commit -q --no-verify -m start
+
+check_copy() { (cd "$copy" && ./check --base HEAD 2>&1); }
+
+refuses() {
+  local why="$1" expected="$2" said
+  if said="$(check_copy)"; then fail "It accepts $why"; fi
+  grep -qF "$expected" <<< "$said" || fail "It refuses $why, but says: $said"
+  in_copy checkout -q .
+}
+
+orders=projects/shop/resources/orders.yaml
+database=types/resources/database.yaml
+check_copy > /dev/null || fail "It refuses a change of nothing"
+
+sed -i.old 's/makes: d1/makes: kv/' "$copy/$database"
+refuses "another thing in place of a database" "cloudflare made it as d1"
+
+sed -i.old '/^  places:/,$d' "$copy/$database"
+refuses "a type that lost its place" "which makes nothing there"
+
+rm "$copy/$database"
+refuses "a type without its file" "which makes nothing there"
+
+sed -i.old 's/makes: worker/makes: pages/' "$copy/types/components/web-app.yaml"
+refuses "another thing in place of a Worker" "cloudflare made it as worker"
+
+sed -i.old 's/runs: cloudflare/runs: elsewhere/' "$copy/$orders"
+refuses "a move" "cannot move from cloudflare"
+
+sed -i.old 's/type: database/type: queue/' "$copy/$orders"
+refuses "another type" "its type cannot change"
+
+rm "$copy/$orders"
+refuses "a file that is gone" "mark it as retired instead of deleting it"
+
+log_info "No change can lose what is made"

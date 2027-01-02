@@ -1,0 +1,12 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: ResourceType
+metadata:
+  name: analytics
+spec:
+  name: Analytics
+  hint: For events you count and compare later.
+  order: 6
+  suffix: analytics
+  settings:
+    gigabytes:
+      sizes: [1, 5, 20]
