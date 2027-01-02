@@ -1,4 +1,9 @@
 mock_provider "cloudflare" {}
+
+mock_provider "cloudflare" {
+  alias = "token_maker"
+}
+
 mock_provider "github" {}
 
 override_resource {
@@ -6,6 +11,7 @@ override_resource {
 }
 
 variables {
+  token_maker     = "example"
   is_test         = true
   account_id      = "0123456789abcdef0123456789abcdef"
   access_policies = { internet-open = "everyone", household-standard = "people", owner-sensitive = "owner" }

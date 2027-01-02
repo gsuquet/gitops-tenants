@@ -343,7 +343,8 @@ limited to `main`, with these secrets:
 | Secret | Value |
 |---|---|
 | `CLOUDFLARE_ACCOUNT_ID` | The identifier of the account |
-| `CLOUDFLARE_API_TOKEN` | An account token with `Workers Scripts: Edit`, `D1: Edit`, `Access: Apps and Policies: Edit`, `Access: Service Tokens: Edit`, `Account API Tokens: Edit` and `Zone: Read`, and the rights of the other [storage](#storage-on-cloudflare) that is used |
+| `CLOUDFLARE_API_TOKEN` | An account token with `Workers Scripts: Edit`, `D1: Edit`, `Access: Apps and Policies: Edit`, `Access: Service Tokens: Edit` and `Zone: Read`, and the rights of the other [storage](#storage-on-cloudflare) that is used |
+| `CLOUDFLARE_TOKEN_MAKER` | An account token with `Account API Tokens: Edit` alone, which makes the token of each repository |
 | `REPOSITORIES_APP_ID`, `REPOSITORIES_APP_INSTALLATION_ID`, `REPOSITORIES_APP_KEY` | A GitHub App, its installation and its private key, with read and write access to `Administration`, `Environments`, `Secrets` and `Variables` |
 | `DATABASE_PASSWORDS`, `BASIN_CATALOG_TOKEN` | Only for the [storage](#storage-on-cloudflare) that needs them |
 | `STATE_ACCESS_KEY_ID`, `STATE_SECRET_ACCESS_KEY`, `STATE_ENDPOINT_URL` | The S3 credentials of the bucket `terraform-state-tenants`, from the outputs of `accounts/cloudflare` in infra |
@@ -352,7 +353,16 @@ limited to `main`, with these secrets:
 Install the GitHub App on the repositories of the tenants only, never on `infra`, `gitops-platform`, `gitops-tenants` or
 `helm-charts`. It gets access to each repository that it makes.
 
-A token that can make tokens is worth the whole account, so whoever changes what this job runs has the account.
+Only a person can create `CLOUDFLARE_TOKEN_MAKER`: Cloudflare refuses it to a token, so infra cannot make it. In the
+dashboard, open **Manage account**, then **Account API tokens**, and create a token with `Account API Tokens: Edit` and no
+other right. Then store it, and keep no copy:
+
+```sh
+gh secret set CLOUDFLARE_TOKEN_MAKER --repo gsuquet/gitops-tenants --env cloudflare
+```
+
+A token that can make tokens is worth the whole account, so whoever changes what this job runs has the account. To
+replace it, roll it in the dashboard and store the new value.
 The state holds the key of every repository, so it is encrypted.
 
 Every check is a mise task of [`.mise/tasks/`](.mise/tasks/), with the tools pinned in

@@ -1,4 +1,9 @@
 mock_provider "cloudflare" {}
+
+mock_provider "cloudflare" {
+  alias = "token_maker"
+}
+
 mock_provider "github" {}
 
 override_resource {
@@ -6,8 +11,9 @@ override_resource {
 }
 
 variables {
-  is_test    = true
-  account_id = "0123456789abcdef0123456789abcdef"
+  token_maker = "example"
+  is_test     = true
+  account_id  = "0123456789abcdef0123456789abcdef"
 }
 
 run "the_files_of_this_repository_have_no_mistake" {

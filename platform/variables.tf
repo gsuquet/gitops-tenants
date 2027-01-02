@@ -4,6 +4,13 @@ variable "account_id" {
   nullable    = false
 }
 
+variable "token_maker" {
+  description = "Cloudflare token that makes the token of each repository, and that only a person can create (set via TF_VAR_token_maker)"
+  type        = string
+  nullable    = false
+  sensitive   = true
+}
+
 variable "database_passwords" {
   description = "JSON object with the password of each database that Hyperdrive reaches, keyed by the name of the resource (set via TF_VAR_database_passwords)"
   type        = string

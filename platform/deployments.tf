@@ -26,6 +26,7 @@ locals {
 }
 
 resource "cloudflare_account_token" "deployment" {
+  provider = cloudflare.token_maker
   for_each = local.deployments
 
   account_id = var.account_id

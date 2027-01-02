@@ -63,10 +63,15 @@ jobs:
           GITHUB_APP_INSTALLATION_ID: ${{ secrets.REPOSITORIES_APP_INSTALLATION_ID }}
           GITHUB_APP_PEM_FILE: ${{ secrets.REPOSITORIES_APP_KEY }}
           TF_VAR_account_id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TF_VAR_token_maker: ${{ secrets.CLOUDFLARE_TOKEN_MAKER }}
           TF_VAR_catalog_token: ${{ secrets.BASIN_CATALOG_TOKEN }}
           TF_VAR_database_passwords: ${{ secrets.DATABASE_PASSWORDS || '{}' }}
         run: |
           : "${TF_VAR_state_encryption_key:?the secret STATE_ENCRYPTION_KEY is missing}"
+          : "${TF_VAR_token_maker:?the secret CLOUDFLARE_TOKEN_MAKER is missing}"
+          : "${GITHUB_APP_ID:?the secret REPOSITORIES_APP_ID is missing}"
+          : "${GITHUB_APP_INSTALLATION_ID:?the secret REPOSITORIES_APP_INSTALLATION_ID is missing}"
+          : "${GITHUB_APP_PEM_FILE:?the secret REPOSITORIES_APP_KEY is missing}"
           .mise/tasks/ci/mask <<< "$TF_VAR_database_passwords"
           tofu -chdir=platform init -no-color -lockfile=readonly
           tofu -chdir=platform plan -no-color -out="$RUNNER_TEMP/plan"
@@ -178,10 +183,15 @@ jobs:
           GITHUB_APP_INSTALLATION_ID: ${{ secrets.REPOSITORIES_APP_INSTALLATION_ID }}
           GITHUB_APP_PEM_FILE: ${{ secrets.REPOSITORIES_APP_KEY }}
           TF_VAR_account_id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TF_VAR_token_maker: ${{ secrets.CLOUDFLARE_TOKEN_MAKER }}
           TF_VAR_catalog_token: ${{ secrets.BASIN_CATALOG_TOKEN }}
           TF_VAR_database_passwords: ${{ secrets.DATABASE_PASSWORDS || '{}' }}
         run: |
           : "${TF_VAR_state_encryption_key:?the secret STATE_ENCRYPTION_KEY is missing}"
+          : "${TF_VAR_token_maker:?the secret CLOUDFLARE_TOKEN_MAKER is missing}"
+          : "${GITHUB_APP_ID:?the secret REPOSITORIES_APP_ID is missing}"
+          : "${GITHUB_APP_INSTALLATION_ID:?the secret REPOSITORIES_APP_INSTALLATION_ID is missing}"
+          : "${GITHUB_APP_PEM_FILE:?the secret REPOSITORIES_APP_KEY is missing}"
           .mise/tasks/ci/mask <<< "$TF_VAR_database_passwords"
           tofu -chdir=platform init -no-color -lockfile=readonly
           tofu -chdir=platform plan -no-color -lock=false | tee "$RUNNER_TEMP/plan.txt"
