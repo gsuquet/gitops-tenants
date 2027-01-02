@@ -100,8 +100,13 @@ locals {
   caches     = { for name, resource in local.storage : name => resource if resource.makes == "kv" }
   analytics  = { for name, resource in local.storage : name => resource if resource.makes == "basin" }
   reached    = { for name, found in local.by_name.resources : name => found[0].reach if found[0].reach != null }
+
+  clusters = merge(
+    { for name, component in local.components : name => null if !component.is_retired },
+    { for release in values(local.releases) : release.name => local.cluster_of[local.runs[release.component].runs] if try(contains(keys(local.cluster_of), local.runs[release.component].runs) && !local.runs[release.component].is_retired, false) },
+  )
   open = {
-    for address, found in local.by_name.endpoints : address => found[0]
-    if contains(keys(local.audiences), found[0].open_to) && try(!local.components[found[0].to].is_retired, false)
+    for address, found in local.by_name.endpoints : address => merge(found[0], { cluster = local.clusters[found[0].to] })
+    if contains(keys(local.audiences), found[0].open_to) && contains(keys(local.clusters), found[0].to)
   }
 }

@@ -150,8 +150,13 @@ Then, for each component:
    Infra checks the name there: 30 characters at most for the project, 32 for the component. Merge it, then promote
    `tenants` and `argo-cd-apps` to the cluster through gitops-platform. This makes the namespace.
 2. Merge the file of the component here. Nothing runs yet.
-3. Merge its [release](#releases). The job then makes a Deployment, a NetworkPolicy, and for a type that answers calls
-   a Service and the route of its addresses.
+3. Merge its [release](#releases). The job `clusters` then makes a Deployment, a NetworkPolicy, and for a type that
+   answers calls a Service and the route of its addresses. The job `cloudflare` makes the sign-in of each address, then the
+   name that leads to the tunnel.
+
+OpenTofu finds the tunnel by its name, which is the name of the cluster. Before the first address on a cluster,
+[put the Gateway on it](https://github.com/gsuquet/infra/blob/main/docs/explanation/about-tenants.md), and give the token of the
+job `cloudflare` the rights `Cloudflare Tunnel: Read` and `DNS: Edit`.
 
 The image must be public and fit these rules:
 
@@ -163,7 +168,7 @@ Everything is closed at first, also inside a project, and to the internet. An en
 
 | `openTo` | Who reaches it |
 |---|---|
-| `internet`, `sign-in`, `platform` | Those who come through the Gateway of the cluster |
+| `internet`, `sign-in`, `platform` | Those who pass the sign-in at Cloudflare, which leads them through the tunnel to the Gateway of the cluster |
 | `projects` | The components on the same cluster whose project has the same owner, at `http://<component>.<project>-<component>`. The address in the file leads nowhere |
 | `nobody` | Nobody |
 
@@ -346,7 +351,7 @@ limited to `main`, with these secrets:
 | Secret | Value |
 |---|---|
 | `CLOUDFLARE_ACCOUNT_ID` | The identifier of the account |
-| `CLOUDFLARE_API_TOKEN` | An account token with `Workers Scripts: Edit`, `D1: Edit`, `Access: Apps and Policies: Edit` and `Zone: Read`, and the rights of the other [storage](#storage-on-cloudflare) that is used |
+| `CLOUDFLARE_API_TOKEN` | An account token with `Workers Scripts: Edit`, `D1: Edit`, `Access: Apps and Policies: Edit` and `Zone: Read`, `Cloudflare Tunnel: Read` and `DNS: Edit` for addresses on a cluster, and the rights of the other [storage](#storage-on-cloudflare) that is used |
 | `DATABASE_PASSWORDS`, `BASIN_CATALOG_TOKEN` | Only for the [storage](#storage-on-cloudflare) that needs them |
 | `STATE_ACCESS_KEY_ID`, `STATE_SECRET_ACCESS_KEY`, `STATE_ENDPOINT_URL` | The S3 credentials of the bucket `terraform-state-tenants`, from the outputs of `accounts/cloudflare` in infra |
 | `STATE_ENCRYPTION_KEY` | The key with which OpenTofu encrypts the state and the plan, from infra. Nobody can read the state without it, and the job stops when it is missing. |

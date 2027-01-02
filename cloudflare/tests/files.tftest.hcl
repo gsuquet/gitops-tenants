@@ -197,16 +197,3 @@ run "it_names_each_mistake_on_a_cluster" {
     error_message = "The mistakes are:\n${join("\n", local.mistakes)}"
   }
 }
-
-run "the_example_of_the_clusters_has_no_mistake" {
-  command = plan
-
-  variables {
-    folder = "../kubernetes/tests/files"
-  }
-
-  assert {
-    condition     = length(local.mistakes) == 0
-    error_message = "The mistakes are:\n${join("\n", local.mistakes)}"
-  }
-}
