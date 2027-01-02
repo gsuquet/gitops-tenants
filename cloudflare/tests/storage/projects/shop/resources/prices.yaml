@@ -1,0 +1,7 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Resource
+metadata:
+  name: prices
+spec:
+  type: cache
+  runs: cloudflare

@@ -15,7 +15,7 @@ syncs its `*.yaml` files into the namespace `<tenant>-<project>`, so a merge to 
 
 `platform.yaml`, `people/` and `projects/` describe the platform and its projects. They say what is wanted, and no
 tool's settings. The OpenTofu configuration in [`cloudflare/`](cloudflare/) reads them to make the Workers, the
-databases, the addresses and the sign-in on Cloudflare. The code of a component comes from its own repository. You can write these files by hand, or with
+storage, the addresses and the sign-in on Cloudflare. The code of a component comes from its own repository. You can write these files by hand, or with
 [`gsuquet/atrium`](https://github.com/gsuquet/atrium): the platform works without it. No cluster reads them, and Argo CD
 only follows `clusters/`.
 
@@ -88,8 +88,8 @@ find clusters -mindepth 3 -maxdepth 3 -type d
     ```
 
     The files in [`schemas/`](schemas/) say which fields each file can have. A component that runs on Cloudflare has a
-    Worker of the same name, and one named `<component>-previews`. A resource of the type `database` that runs there is
-    a D1 database of the same name. OpenTofu makes no other type there yet. An endpoint open to
+    Worker of the same name, and one named `<component>-previews`. [Storage on Cloudflare](#storage-on-cloudflare) says
+    what a resource that runs there becomes. An endpoint open to
     `projects` gets no address there, because Workers call each other without one.
     [One file for each thing](https://github.com/gsuquet/atrium/blob/main/docs/decisions/0005-one-file-for-each-thing.md)
     explains the format.
@@ -102,35 +102,85 @@ find clusters -mindepth 3 -maxdepth 3 -type d
 
 ### Put a component online on Cloudflare
 
-1. Merge its files. The job `cloudflare` makes its Workers, databases, sign-in and address.
+1. Merge its files. The job `cloudflare` makes its Workers, storage, sign-in and address.
 2. Deploy the component from its own repository. Its settings, secrets and bindings stay with that deployment.
 
 If Cloudflare refuses the address because the Worker has no code yet, the job fails for that address alone. Start it again
 after the first deployment. For the same reason, give an address that is already open to another component only once that
-one is deployed: the address closes before it opens again. The summary of the job shows the identifiers of the databases, and the audience tag of each
-sign-in.
+one is deployed: the address closes before it opens again. The summary of the job shows the identifiers of the storage that a
+component binds, and the audience tag of each sign-in.
 
 If the deployment looks at the component afterwards, it needs a pass for the sign-in. Add the component to
 `checked_deployments` in `accounts/cloudflare` of infra, apply it, and add the identifier of the policy
 `deployment-<component>` to [`cloudflare/policies.auto.tfvars.json`](cloudflare/policies.auto.tfvars.json).
 
+### Storage on Cloudflare
+
+A project asks for a type of storage, and never for a product. What runs on Cloudflare becomes this, under the name of
+the resource. Before the first resource of a type is merged, offer the type in `platform.yaml`, and give the token of the
+job `cloudflare` its right: without it, the job fails after each merge. Cloudflare also calls the
+rights of Basin `Basin Pipelines` and `Basin Catalog`.
+
+| `type` | On Cloudflare | Right of the token |
+|---|---|---|
+| `database` | A D1 database | `D1: Edit` |
+| `file-storage` | An R2 bucket | `Workers R2 Storage: Edit` |
+| `queue` | A queue | `Queues: Edit` |
+| `cache` | A KV namespace | `Workers KV Storage: Edit` |
+| `analytics` | Basin: a stream that components send events to, and the table `default.events` that keeps them in an R2 bucket | `Pipelines: Edit`, `Workers R2 Data Catalog: Edit` and `Workers R2 Storage: Edit` |
+| `git-storage` | A namespace of Artifacts, which Cloudflare makes with the first repository in it. OpenTofu makes nothing | None |
+| `event-stream` | K2. The Cloudflare provider cannot make it yet, so the check refuses it | None |
+
+What only one provider needs goes under its name in `provider`. A database that runs elsewhere, but that a component on
+Cloudflare uses, says there how Hyperdrive reaches it. This needs the right `Hyperdrive: Edit`:
+
+```yaml
+spec:
+  type: database
+  runs: elsewhere
+  provider:
+    cloudflare:
+      hyperdrive:
+        host: db.example.com
+        database: orders
+        user: orders
+```
+
+`scheme` is `postgres`, or `mysql` when you say so, and `port` is the usual one of that scheme. This repository is public,
+so everybody can read these fields. Hyperdrive keeps no answers, so that a component reads what it has just written.
+
+Hyperdrive tries the database before it makes a connection, so the database must answer from the internet by then.
+
+Two secrets of the environment `cloudflare` hold what a public file cannot. Fill them before the resource is merged:
+
+* `DATABASE_PASSWORDS` has the password of each such database, as a JSON object such as `{"orders": "the password"}`.
+* `BASIN_CATALOG_TOKEN` is an R2 API token with `Admin Read & Write`, with which Basin writes the events of every
+  `analytics`.
+
+What has no secret yet is not made. The job then makes everything else, and fails with the names of what waits. The
+OpenTofu state holds these secrets too, encrypted, in its private bucket. A new `BASIN_CATALOG_TOKEN` counts for new
+`analytics` only: for the others, change the token of each sink on Cloudflare, then update its pipeline there.
+
 ### Remove a component
 
-Nothing here can delete a Worker or a database, so a component goes in three steps, and a resource too:
+Nothing here can delete a Worker, or storage that holds data, so a component goes in three steps, and a resource too:
 
 1. Stop its deployments and previews in its own repository: a later one would make the Worker again, without a sign-in.
    Then mark it as `retired`, with the day until which it is kept. Its addresses close and nobody can sign in to it.
 2. After that day, delete its file, and those of its endpoints, in one pull request. For a resource, take its name out of
    `uses` too. The check refuses this before that day.
 3. The job `cloudflare` now fails, and changes nothing, until you delete the Worker and the one of its previews, or the
-   database, on Cloudflare. Then start it again.
+   storage, on Cloudflare. Then start it again. For `analytics`, delete the pipeline, the sink, the stream, the catalog
+   and the bucket. For a database that runs elsewhere, delete its Hyperdrive connection. The job does not notice a
+   `git-storage`, so remember to delete its namespace.
 
 ### Troubleshoot gitops-tenants
 
 | Issue | Solution |
 |---|---|
 | The check `projects` names a file | Correct what it says. A mistake in one file would stop the changes on Cloudflare for every project. |
-| OpenTofu cannot destroy a Worker or a database | A component or a resource lost its file, or moved to another place, while it was still on Cloudflare. Bring the file back, or follow [Remove a component](#remove-a-component). |
+| OpenTofu cannot destroy a Worker, a database, a bucket, a queue or a cache | A component or a resource lost its file, or moved to another place, while it was still on Cloudflare. Bring the file back, or follow [Remove a component](#remove-a-component). |
+| OpenTofu cannot destroy a Hyperdrive connection, a stream, a sink or a pipeline | Its password is no longer in `DATABASE_PASSWORDS`, or `BASIN_CATALOG_TOKEN` is empty. Put it back. |
 | Somebody deleted a Worker that is still wanted | Start the job `cloudflare`, and deploy the component only once it passes: the new Worker has no sign-in before that. |
 | The OpenTofu state is lost | The bucket keeps no older copy. Set `CLOUDFLARE_CHANGES` to `false`, and write an `import` block for everything that exists before the next run. |
 | Cloudflare says that a Worker exists already | It was deployed before its file was merged, or somebody deleted and deployed it again. No sign-in of a Worker changes until this is solved. Add its name to the set in [`cloudflare/imports.tf`](cloudflare/imports.tf), and take it out after the next run that passes. |
@@ -155,7 +205,8 @@ limited to `main`, with these secrets:
 | Secret | Value |
 |---|---|
 | `CLOUDFLARE_ACCOUNT_ID` | The identifier of the account |
-| `CLOUDFLARE_API_TOKEN` | An account token with `Workers Scripts: Edit`, `D1: Edit`, `Access: Apps and Policies: Edit` and `Zone: Read` |
+| `CLOUDFLARE_API_TOKEN` | An account token with `Workers Scripts: Edit`, `D1: Edit`, `Access: Apps and Policies: Edit` and `Zone: Read`, and the rights of the other [storage](#storage-on-cloudflare) that is used |
+| `DATABASE_PASSWORDS`, `BASIN_CATALOG_TOKEN` | Only for the [storage](#storage-on-cloudflare) that needs them |
 | `STATE_ACCESS_KEY_ID`, `STATE_SECRET_ACCESS_KEY`, `STATE_ENDPOINT_URL` | The S3 credentials of the bucket `terraform-state-tenants`, from the outputs of `accounts/cloudflare` in infra |
 | `STATE_ENCRYPTION_KEY` | The key with which OpenTofu encrypts the state and the plan, from infra. Nobody can read the state without it, and the job stops when it is missing. |
 

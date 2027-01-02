@@ -100,7 +100,27 @@ run "it_refuses_what_it_does_not_make" {
   expect_failures = [terraform_data.files]
 
   assert {
-    condition     = local.mistakes == ["projects/shop/resources/mail.yaml: OpenTofu makes no queue on cloudflare yet."]
-    error_message = "Only the queue is a mistake, and the mistakes are: ${join(" ", local.mistakes)}"
+    condition     = local.mistakes == ["projects/shop/resources/news.yaml: OpenTofu makes no event-stream on cloudflare yet."]
+    error_message = "Only the event stream is a mistake, and the mistakes are: ${join(" ", local.mistakes)}"
+  }
+}
+
+run "it_names_each_mistake_of_the_storage" {
+  command = plan
+
+  variables {
+    folder = "tests/storage-mistakes"
+  }
+
+  expect_failures = [terraform_data.files]
+
+  assert {
+    condition = local.mistakes == [
+      "projects/shop/resources/ab.yaml: its name needs 3 characters at least.",
+      "projects/shop/resources/mail.yaml: only a database that runs elsewhere can have hyperdrive.",
+      "projects/shop/resources/near.yaml: only a database that runs elsewhere can have hyperdrive.",
+      "projects/house/resources/diary.yaml: house stays at home, so Cloudflare cannot reach it.",
+    ]
+    error_message = "The mistakes are:\n${join("\n", local.mistakes)}"
   }
 }

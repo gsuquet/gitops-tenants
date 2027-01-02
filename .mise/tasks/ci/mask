@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+#MISE description="Hide each text of a JSON object, given on stdin, in the log of a GitHub Actions job"
+#MISE dir="{{config_root}}"
+set -euo pipefail
+
+# shellcheck source=SCRIPTDIR/../_lib/common.sh
+source .mise/tasks/_lib/common.sh
+
+require jq
+
+jq -r 'if type == "object" then .[] else error end
+  | tostring | splits("\r?\n") | select(. != "") | gsub("%"; "%25") | "::add-mask::\(.)"' 2> /dev/null \
+  || fail "The passwords are not a JSON object"

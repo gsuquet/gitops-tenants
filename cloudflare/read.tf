@@ -34,6 +34,7 @@ locals {
       open_to = try(local.files[path].spec.openTo, "nobody")
       retired = try(local.files[path].spec.retired, null)
       uses    = try(tolist(local.files[path].spec.uses), [])
+      reach   = try(local.files[path].spec.provider.cloudflare.hyperdrive, null)
     }
   }
 
@@ -64,7 +65,13 @@ locals {
     endpoints  = { for path in keys(local.endpoints) : local.file_name[path] => local.endpoints[path]... }
   }
   components = { for name, found in local.by_name.components : name => found[0] if found[0].runs == "cloudflare" }
-  databases  = { for name, found in local.by_name.resources : name => found[0] if found[0].runs == "cloudflare" }
+  storage    = { for name, found in local.by_name.resources : name => found[0] if found[0].runs == "cloudflare" }
+  databases  = { for name, resource in local.storage : name => resource if resource.type == "database" }
+  buckets    = { for name, resource in local.storage : name => resource if contains(["analytics", "file-storage"], resource.type) }
+  queues     = { for name, resource in local.storage : name => resource if resource.type == "queue" }
+  caches     = { for name, resource in local.storage : name => resource if resource.type == "cache" }
+  analytics  = { for name, resource in local.storage : name => resource if resource.type == "analytics" }
+  reached    = { for name, found in local.by_name.resources : name => found[0].reach if found[0].reach != null }
   open = {
     for address, found in local.by_name.endpoints : address => found[0]
     if contains(keys(local.audiences), found[0].open_to) && try(!local.components[found[0].to].is_retired, false)

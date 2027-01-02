@@ -1,0 +1,7 @@
+apiVersion: platform.gsuquet.com/v1alpha1
+kind: Resource
+metadata:
+  name: visits
+spec:
+  type: analytics
+  runs: cloudflare

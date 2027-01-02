@@ -4,6 +4,22 @@ variable "account_id" {
   nullable    = false
 }
 
+variable "database_passwords" {
+  description = "JSON object with the password of each database that Hyperdrive reaches, keyed by the name of the resource (set via TF_VAR_database_passwords)"
+  type        = string
+  default     = "{}"
+  nullable    = false
+  sensitive   = true
+}
+
+variable "catalog_token" {
+  description = "R2 token with which Basin writes the events of every analytics (set via TF_VAR_catalog_token)"
+  type        = string
+  default     = ""
+  nullable    = false
+  sensitive   = true
+}
+
 variable "folder" {
   description = "Folder that holds platform.yaml and projects/"
   type        = string
